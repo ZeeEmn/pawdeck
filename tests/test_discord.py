@@ -8,7 +8,9 @@ for lines, who, names, want in [([ch,"hey @Robin you there"],"mentions","Robin",
     assert w(lines, who, n(names)) == bool(want), (lines, who, names)
 from aiohttp.test_utils import TestClient, TestServer
 async def main():
-    queue = []; r = await discord.DiscordWatcher().read(); assert r == [], "old notifications must not be repeated"
+    queue = []
+    try: assert await discord.DiscordWatcher().read() == [], "old notifications must not be repeated"
+    except PermissionError: assert not await discord.DiscordWatcher().allowed(); print("Windows doesn't allow reading notifications here, so that part is skipped")
     async def read(): x = list(queue); queue.clear(); return x
     async def ok(): return True
     server.discord_watcher.read, server.discord_watcher.allowed = read, ok; opened = []; server.subprocess.Popen = lambda c, **k: opened.append(c)
