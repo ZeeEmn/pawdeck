@@ -32,7 +32,7 @@ async def main():
         await pc.send_json({"type":"note","text":"from pc"}); await until(phone, "shared", lambda s: s["note"] == "from pc")
         await pc.send_json({"type":"timer","minutes":0.01}); r = await until(phone, "shared", lambda s: s["ringing"]); await until(pc, "shared", lambda s: s["ringing"])
         await asyncio.sleep(1.5); import subprocess
-        n = lambda: subprocess.run(["powershell","-NoProfile","-Command","(Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | ? CommandLine -match 'ring.py' | Measure-Object).Count"],capture_output=True,text=True).stdout.strip()
+        n = lambda: subprocess.run(["powershell","-NoProfile","-Command",f"(Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | ? CommandLine -match '{silent.parent.name}' | Measure-Object).Count"],capture_output=True,text=True).stdout.strip()
         up = await asyncio.to_thread(n)
         await phone.send_json({"type":"ring_stop","id":r["ringing"]["id"]}); await until(pc, "shared", lambda s: not s["ringing"]); await asyncio.sleep(1); down = await asyncio.to_thread(n)
         print("PC alarm window while ringing:", up, "after phone stops it:", down); assert int(up) >= 1 and int(down) == 0
