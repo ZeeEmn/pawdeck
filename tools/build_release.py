@@ -32,6 +32,11 @@ def pack(root=ROOT):
     return data.getvalue()
 
 
+def stop(why):
+    """Say what's wrong, also on the run's page on GitHub. Never shows the key itself."""
+    sys.exit(f"::error::{why}" if "GITHUB_ACTIONS" in os.environ else why)
+
+
 def main():
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -42,10 +47,19 @@ def main():
         sys.exit(f"The tag is {tag}, but version.py says {VERSION}. Make them match.")
     if not updates.REPO or not updates.PUBLIC_KEY:
         sys.exit("Fill in REPO in updates.py and run tools/make_key.py first.")
-    key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(os.environ["SIGNING_KEY"].strip()))
+    secret = "".join(os.environ.get("SIGNING_KEY", "").split())
+    if not secret:
+        stop("The secret SIGNING_KEY is missing or empty on GitHub.")
+    try:
+        key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(secret))
+    except ValueError:
+        stop(f"SIGNING_KEY isn't a signing key. It has {len(secret)} characters, but should have 64, only 0-9 and a-f.")
     package = pack()
     signature = key.sign(updates.SIGNED + package)
-    updates.check_signature(package, signature)  # stops here if the key doesn't belong to the one in updates.py
+    try:
+        updates.check_signature(package, signature)
+    except ValueError:
+        stop("SIGNING_KEY is a real key, but not the one that belongs to PUBLIC_KEY in updates.py.")
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     (out / updates.NAME).write_bytes(package)
