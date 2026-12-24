@@ -1,0 +1,26 @@
+# Push a tag like v1.2.0 to publish that version. Everyone's panel then offers it as an update.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt
+      - run: python tests/run.py
+      - run: python tools/build_release.py
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      - run: gh release create $env:GITHUB_REF_NAME dist/pawdeck.zip dist/pawdeck.zip.sig --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,15 @@
+aiohttp==3.14.5
+comtypes==1.5.1
+psutil==7.2.2
+pycaw==20260927
+segno==1.6.6
+winrt-runtime==4.2.1
+winrt-Windows.Foundation==4!10.0.28000.3231
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231
+winrt-Windows.Media.Control==4!10.0.28000.3231
+winrt-Windows.Storage.Streams==4!10.0.28000.3231
+HAP-python==6.0.1
+pillow==13.0.0
+winrt-Windows.ApplicationModel==4!10.0.28000.3231
+winrt-Windows.UI.Notifications==4!10.0.28000.3231
+winrt-Windows.UI.Notifications.Management==4!10.0.28000.3231

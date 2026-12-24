@@ -1,0 +1,12 @@
+{
+  "open_dashboard": true,
+  "home_buttons": [
+    "Lock PC",
+    "Show desktop"
+  ],
+  "alert_folders": [
+    "~/Videos",
+    "~/Downloads"
+  ],
+  "app_decks": {}
+}

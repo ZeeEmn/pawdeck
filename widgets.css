@@ -1,0 +1,57 @@
+/* App widgets wear their app's colours. Everything else follows the theme, so the panel stays calm.
+   Each app sets the same colour names the theme uses, so its buttons and text follow along. */
+
+.decor { position: absolute; pointer-events: none; }
+html:not(.designs) .decor { display: none; }
+.designs .tile[data-brand] > :not(.decor):not(.tools) { position: relative; }
+.designs [data-brand].tile, .designs .appPanel { color: var(--text); }
+svg.icon { width: 1.35em; height: 1.35em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.wide .buttons .with-icon { flex-direction: column; gap: 4px; padding: 6px 4px; font-size: 15px; line-height: 1.15; }
+.shelfRow { padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--raised) 45%, transparent); }
+#alertsClear { margin-top: auto; align-self: flex-end; } #alerts { margin-bottom: 10px; }
+.five { flex: none; }
+
+.glass.designs [data-brand]:not([data-brand=""]):not([data-brand=chrome], [data-brand=code], [data-brand=claude]) { background: color-mix(in srgb, var(--tile) 82%, transparent); }
+.glass.designs [data-brand=claude] { background: color-mix(in srgb, var(--tile) 96%, transparent); }
+.glass.designs [data-brand] { --glass-shine: rgb(255 255 255 / .4); }
+
+/* --- Apps, each in its own colours. The small marks are drawn for this panel, they aren't the apps' logos. --- */
+.mark { right: 14px; top: 12px; width: 42px; height: 42px; }
+
+.designs [data-brand=discord] { --tile: #5865f2; --solid: #4752c4; --raised: #3f4ac0; --text: #fff; --soft: #fff; --accent: #fff; --on-accent: #3f4ac0; background: radial-gradient(90% 90% at 100% 0, #6f7af6, #4f5be0 70%); font-family: "gg sans", "Noto Sans", ui-rounded, system-ui, sans-serif; }
+.designs [data-brand=discord] .buttons button { border-radius: 26px; }
+
+.designs [data-brand=claude] { --tile: #f0eee6; --solid: #f0eee6; --raised: #e2decf; --text: #1f1e1d; --soft: #5a564c; --accent: #b4532f; --on-accent: #fff; --line: #8a8577; color-scheme: light; background: #f0eee6; font-family: ui-serif, "New York", Georgia, serif; }
+.designs [data-brand=claude] h2 { font-size: 19px; color: #1f1e1d; }
+.designs [data-brand=claude] .status-line { margin-top: auto; padding-top: 18px; font-size: 24px; line-height: 1.2; color: #1f1e1d; }
+.designs [data-brand=claude] .buttons { flex: none; }
+.designs [data-brand=claude] .buttons button { background: #d97757; color: #1f1e1d; font-family: system-ui, sans-serif; }
+.designs [data-brand=claude] .mark { width: 54px; height: 54px; }
+.designs [data-brand=claude][data-state=working] .mark { animation: think 2.6s ease-in-out infinite; }
+.designs [data-brand=claude][data-state=waiting] { box-shadow: inset 0 0 0 4px #d97757; }
+@keyframes think { 50% { transform: rotate(90deg) scale(.82); } 100% { transform: rotate(180deg); } }
+
+.designs [data-brand=spotify] { --tile: #121212; --solid: #121212; --raised: #2a2a2a; --text: #fff; --soft: #b3b3b3; --accent: #1ed760; --on-accent: #06240f; background: linear-gradient(#124a26, #121212 65%); }
+.designs [data-brand=spotify] .buttons button { border-radius: 26px; font-weight: 600; }
+.designs [data-brand=spotify] .buttons button[data-label=Play] { background: #1ed760; color: #06240f; }
+
+.designs [data-brand=chrome] { --tile: #fff; --solid: #fff; --raised: #e8f0fe; --text: #202124; --soft: #5f6368; --accent: #1a62d0; --on-accent: #fff; --line: #80868b; color-scheme: light; background: linear-gradient(#dee1e6 46px, #fff 0); }
+.designs [data-brand=chrome] h2 { align-self: flex-start; margin: -2px 0 6px -4px; padding: 6px 18px 10px; border-radius: 12px 12px 0 0; background: #fff; color: #202124; }
+.designs [data-brand=chrome] .mark { width: 30px; height: 30px; top: 8px; }
+
+.designs [data-brand=code] { --tile: #1e1e1e; --solid: #1e1e1e; --raised: #303031; --text: #d4d4d4; --soft: #b0b0b0; --accent: #3794ff; background: linear-gradient(#1e1e1e, #1e1e1e) padding-box; border-bottom: 9px solid #007acc; font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+.designs [data-brand=code] .buttons button { border-radius: 5px; border-left: 3px solid #3794ff; }
+
+.designs [data-brand=premiere] { --tile: #1f0f36; --solid: #1f0f36; --raised: #3b2160; --text: #f7ecff; --soft: #d4b4f5; --accent: #e3a0ff; --on-accent: #2b0848; background: linear-gradient(#2a1547, #160a28); }
+.designs [data-brand=premiere] .buttons button { border-radius: 6px; border-top: 3px solid #e3a0ff; }
+
+.designs [data-brand=windows] { --tile: #0f4c81; --solid: #0f4c81; --raised: #0a3760; --text: #fff; --soft: #d6eaff; --accent: #ffcf4d; --on-accent: #3b2a00; background: linear-gradient(150deg, #1767a8, #0b3a66); }
+
+/* Colour chosen in Edit wins over a design, and the edit buttons always stay readable */
+.designs .tile[style*="--tint"] { background: color-mix(in srgb, var(--tint) 30%, var(--tile)); }
+.designs .editing .tile { box-shadow: none; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .designs [data-brand=claude] .status-line { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .designs .mark { animation: none !important; } }

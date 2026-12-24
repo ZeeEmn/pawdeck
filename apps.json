@@ -1,0 +1,21 @@
+{
+  "Adobe Premiere Pro.exe": {"name": "Premiere Pro", "buttons": {"Play": ["space"], "Cut": ["ctrl", "k"], "Undo": ["ctrl", "z"], "Razor": ["c"], "Select": ["v"], "Ripple delete": ["shift", "delete"], "Save": ["ctrl", "s"], "Export": ["ctrl", "m"]}},
+  "Discord.exe": {"name": "Discord", "open": "discord://", "buttons": {"Mute": ["ctrl", "shift", "m"], "Deafen": ["ctrl", "shift", "d"], "Find chat": ["ctrl", "k"], "Next unread": ["alt", "shift", "down"]}},
+  "chrome.exe": {"name": "Chrome", "open": "chrome", "buttons": {"New tab": ["ctrl", "t"], "Close tab": ["ctrl", "w"], "Reopen tab": ["ctrl", "shift", "t"], "Next tab": ["ctrl", "tab"], "Back": ["alt", "left"], "Reload": ["ctrl", "r"]}},
+  "Code.exe": {"name": "VS Code", "open": "vscode://", "buttons": {"Commands": ["ctrl", "shift", "p"], "Find file": ["ctrl", "p"], "Run": ["f5"], "Save": ["ctrl", "s"]}},
+  "explorer.exe": {"name": "Windows", "open": "explorer", "buttons": {"New folder": ["ctrl", "shift", "n"], "Rename": ["f2"], "Copy": ["ctrl", "c"], "Paste": ["ctrl", "v"]}},
+  "claude.exe": {"name": "Claude", "open": "claude://", "buttons": {"New chat": ["ctrl", "n"]}},
+  "Spotify.exe": {"name": "Spotify", "open": "spotify:", "buttons": {"Previous": ["ctrl", "left"], "Play": ["space"], "Next": ["ctrl", "right"], "Search": ["ctrl", "k"]}},
+  "msedge.exe": {"name": "Edge", "open": "msedge", "buttons": {"New tab": ["ctrl", "t"], "Close tab": ["ctrl", "w"], "Reopen tab": ["ctrl", "shift", "t"], "Next tab": ["ctrl", "tab"], "Back": ["alt", "left"], "Reload": ["ctrl", "r"]}},
+  "firefox.exe": {"name": "Firefox", "open": "firefox", "buttons": {"New tab": ["ctrl", "t"], "Close tab": ["ctrl", "w"], "Reopen tab": ["ctrl", "shift", "t"], "Next tab": ["ctrl", "tab"], "Back": ["alt", "left"], "Reload": ["ctrl", "r"]}},
+  "brave.exe": {"name": "Brave", "buttons": {"New tab": ["ctrl", "t"], "Close tab": ["ctrl", "w"], "Reopen tab": ["ctrl", "shift", "t"], "Next tab": ["ctrl", "tab"], "Back": ["alt", "left"], "Reload": ["ctrl", "r"]}},
+  "opera.exe": {"name": "Opera", "buttons": {"New tab": ["ctrl", "t"], "Close tab": ["ctrl", "w"], "Reopen tab": ["ctrl", "shift", "t"], "Next tab": ["ctrl", "tab"], "Back": ["alt", "left"], "Reload": ["ctrl", "r"]}},
+  "notepad.exe": {"name": "Notepad", "open": "notepad", "buttons": {"New": ["ctrl", "n"], "Save": ["ctrl", "s"], "Undo": ["ctrl", "z"], "Find": ["ctrl", "f"]}},
+  "winword.exe": {"name": "Word", "open": "winword", "buttons": {"Save": ["ctrl", "s"], "Undo": ["ctrl", "z"], "Bold": ["ctrl", "b"], "Find": ["ctrl", "f"]}},
+  "excel.exe": {"name": "Excel", "open": "excel", "buttons": {"Save": ["ctrl", "s"], "Undo": ["ctrl", "z"], "Copy": ["ctrl", "c"], "Paste": ["ctrl", "v"]}},
+  "powerpnt.exe": {"name": "PowerPoint", "open": "powerpnt", "buttons": {"Start show": ["f5"], "Previous": ["left"], "Next": ["right"], "End show": ["esc"]}},
+  "photoshop.exe": {"name": "Photoshop", "buttons": {"Undo": ["ctrl", "z"], "Save": ["ctrl", "s"], "Brush": ["b"], "Move": ["v"], "New layer": ["ctrl", "shift", "n"]}},
+  "afterfx.exe": {"name": "After Effects", "buttons": {"Play": ["space"], "Undo": ["ctrl", "z"], "Save": ["ctrl", "s"], "Render": ["ctrl", "m"]}},
+  "vlc.exe": {"name": "VLC", "open": "vlc", "buttons": {"Previous": ["p"], "Play": ["space"], "Next": ["n"], "Full screen": ["f"]}},
+  "slack.exe": {"name": "Slack", "open": "slack://", "buttons": {"Find chat": ["ctrl", "k"], "Next unread": ["alt", "shift", "down"]}}
+}

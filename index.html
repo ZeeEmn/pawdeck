@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>Pawdeck</title>
+<style>
+  :root { --bg: #1b1512; --tile: #2a211c; --raised: #43362d; --text: #fbf1e4; --soft: #c9b8a6;
+    --accent: #ff9147; --on-accent: #1d1005; --solid: #2a211c; --space: 10px; --corners: 22px; --size: 1; --pet-size: 1;
+    --field: color-mix(in srgb, var(--bg) 70%, var(--solid)); --line: color-mix(in srgb, var(--soft) 65%, var(--solid)); }
+  /* The glow behind everything follows the time of day, or the album art when music has some */
+  [data-time=morning] { --glow: #5b4030; } [data-time=day] { --glow: #41413a; }
+  [data-time=evening] { --glow: #6b3526; } [data-time=night] { --glow: #2b2740; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); min-height: 100%; color: var(--text); font: 17px/1.3 var(--font, ui-rounded, system-ui, sans-serif);
+    -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px)
+      calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px); }
+  /* A still layer of its own: iPads redraw a fixed page background on every scroll, but not this */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(120% 75% at 50% 0, var(--theme-glow, var(--glow, var(--bg))), var(--bg)); }
+  .art-tint body::before { background: radial-gradient(120% 75% at 50% 0, var(--art, var(--theme-glow, var(--glow))), var(--bg)); }
+  .photo body::before { background: linear-gradient(color-mix(in srgb, var(--bg) 78%, transparent), color-mix(in srgb, var(--bg) 25%, transparent) 30%), var(--photo) center / cover; }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: var(--text); border: 0; border-radius: 12px; }
+  button { background: var(--raised); min-height: 44px; padding: 8px 12px; touch-action: manipulation; }
+  button:active { background: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .35; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  header .row { flex: none; flex-wrap: nowrap; }
+  .exploring header { margin-bottom: 40px; }  /* somewhere to stand above the first row */
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(calc(135px * var(--size)), 45vw), 1fr));
+    grid-auto-rows: minmax(calc(140px * var(--size)), auto); grid-auto-flow: dense; gap: var(--space); }
+  .tile { position: relative; background: var(--tile); border-radius: var(--corners); padding: 14px; contain: layout style;
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .tile[style*='--tint'] { background: color-mix(in srgb, var(--tint) 26%, var(--tile)); }
+  .no-titles .tile > h2 { display: none; }
+  .tile h2 { margin: 0; font-size: 15px; font-weight: 500; color: var(--soft); }
+  .big { font-size: 42px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums; margin-top: auto; }
+  .big small { font-size: 20px; font-weight: 500; letter-spacing: 0; color: var(--soft); }
+  .note { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .rate { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rate b { font-weight: 600; }
+  .rate span { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
+  .rates { margin-top: auto; display: grid; gap: 4px; }
+  .wide .rates { grid-template-columns: 1fr 1fr; }
+  .bar { height: 6px; border-radius: 3px; background: var(--raised); margin-top: 8px; }
+  .bar { overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent);
+    transform: scaleX(0); transform-origin: left; }
+  .graph { width: 100%; height: 26px; margin-top: 6px; }
+  .graph polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .buttons { display: grid; gap: 8px; margin-top: 10px; flex: 1; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .tile:not(.wide) .buttons button { padding: 4px; font-size: 14px; }
+  .tile:not(.wide) .three { gap: 4px; }
+
+  /* The pets */
+  .w-pet > .note { text-align: center; min-height: 1.3em; }
+  .stage { position: relative; flex: 1; min-height: 140px; }
+  /* A layer over the page, so pets can stand on widgets and scroll along with them */
+  .stage.roaming { position: absolute; z-index: 4; inset: 0; min-height: 0; pointer-events: none; overflow: clip; }
+  body { position: relative; }
+  .walker { position: absolute; left: 0; bottom: 0; touch-action: manipulation; width: min(calc(120px * var(--pet-size)), var(--most, 120px)); min-height: 0; padding: 0; background: none;
+    border-radius: 16px; pointer-events: auto; will-change: transform; }
+  .walker:active { background: none; color: inherit; }
+  .walker .name { display: block; font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .roaming .walker { bottom: auto; top: 0; }
+  .roaming .name { display: none; }
+  .editing .roaming { display: none; }
+  .jumping .figure { animation: stretch .5s ease-out; transform-origin: 50% 100%; }
+  @keyframes stretch { 30% { transform: scale(.92, 1.1); } 85% { transform: scale(1.08, .9); } }
+  .saver *, .saver *::before, .saver *::after { animation: none !important; transition: none !important; }
+  .bubble { position: absolute; left: 50%; bottom: 92%; transform: translateX(-50%); z-index: 1; padding: 4px 12px; border-radius: 14px;
+    background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .figure { display: block; }
+  .critter { display: block; width: 100%; overflow: visible; }
+  .critter g { transform-box: fill-box; }
+  .critter [data-for] { display: none; }
+  .critter[data-mood=sleep] [data-for~=sleep], .critter[data-mood=music] [data-for~=music], .critter[data-mood=work] [data-for~=work],
+  .critter[data-mood=hot] [data-for~=hot], .critter[data-mood=happy] [data-for~=happy], .critter[data-mood=calm] [data-for~=calm] { display: inline; }
+  .critter .body { transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+  .critter[data-mood=music] .head { transform-origin: 50% 100%; animation: bop .9s ease-in-out infinite; }
+  .critter[data-mood=work] .paws { animation: tap .28s ease-in-out infinite; }
+  .critter[data-mood=happy] { animation: hop .5s ease-in-out infinite; }
+  .critter .eyes { transform-origin: 50% 50%; animation: blink 5s infinite; }
+  .walking .figure { animation: waddle .55s ease-in-out infinite; transform-origin: 50% 100%; }
+  .walking .head { translate: 5px 0; } .walking.left .head { translate: -5px 0; }
+  .walking .paw { transform-box: fill-box; animation: tap .28s ease-in-out infinite; } .walking .paw + .paw { animation-delay: -.14s; }
+  .heart { position: absolute; top: 20%; font-size: 26px; color: #ff6f80; pointer-events: none; animation: float 1.1s ease-out forwards; }
+  @keyframes breathe { 50% { transform: scaleY(1.03); } }
+  @keyframes bop { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  @keyframes tap { 50% { transform: translateY(-5px); } }
+  @keyframes hop { 50% { transform: translateY(-9px); } }
+  @keyframes waddle { 25% { transform: rotate(-3deg) translateY(-2px); } 75% { transform: rotate(3deg) translateY(-2px); } }
+  @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  @keyframes float { to { transform: translateY(-90px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .critter, .critter *, .figure, .heart { animation: none !important; } .heart { display: none; } }
+
+  /* Customize */
+  #customize { width: min(560px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; border: 0; overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 30px); background: var(--solid); color: var(--text); }
+  #customize::backdrop { background: rgb(0 0 0 / .25); }
+  #customize[open] { animation: slideIn .25s ease-out; }
+  @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #customize[open] { animation: none; } }
+  #customize .top { position: sticky; top: -16px; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 0 -18px; padding: 12px 18px; background: var(--solid); }
+  #customize h2 { margin: 0; font-size: 24px; }
+  #customize h3 { margin: 26px 0 10px; font-size: 17px; }
+  #customize .top { gap: 8px; } #customize .top h2 { flex: 1; } #settingsBack { width: 44px; padding: 0; display: grid; place-items: center; background: none; }
+  .group { overflow: hidden; margin: 0 0 16px; border-radius: 20px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .line { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; min-height: 60px; padding: 8px 16px; font-size: 17px; text-align: left; background: none; border-radius: 0; cursor: pointer; }
+  .line + .line { border-top: 1px solid color-mix(in srgb, var(--text) 11%, transparent); }
+  .line span { flex: 1; min-width: 0; } .line small { display: block; margin-top: 1px; font-size: 14px; color: var(--soft); } .line small:empty { display: none; }
+  .line .icon:last-child { width: 18px; height: 18px; color: var(--soft); }
+  .line.stacked { flex-direction: column; align-items: stretch; padding: 12px 16px; }
+  .line input[type=text] { min-width: 0; width: 45%; min-height: 44px; padding: 8px 12px; background: var(--field); border: 1px solid var(--line); } .line.stacked input[type=text] { width: 100%; }
+  .line input[type=range] { width: 50%; height: 44px; accent-color: var(--accent); } .line input[type=color] { width: 60px; height: 44px; padding: 4px; background: var(--raised); }
+  .line select { font: inherit; font-size: 16px; min-height: 44px; max-width: 58%; padding: 4px 10px; border: 0; border-radius: 12px; color: var(--text); background: var(--raised); }
+  #customize [role=switch] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: 16px; cursor: pointer; background: color-mix(in srgb, var(--text) 45%, var(--solid)); transition: background .2s; }
+  #customize [role=switch]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: transform .2s; }
+  #customize [role=switch]:checked { background: var(--accent); } #customize [role=switch]:checked::after { transform: translateX(20px); background: var(--on-accent); }
+  #updateNotes { white-space: pre-wrap; margin: 0 4px 16px; } .update-ready #customize #updateReady .group { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 18px; }
+  .quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 84px; border-radius: 22px; font-size: 15px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+  #customize .quick [aria-pressed=true] { outline: none; background: var(--accent); color: var(--on-accent); }
+  .wide-button { width: 100%; min-height: 52px; margin: 4px 0 16px; } #customize .themes { margin: 8px 0 18px; } #customize .choices { margin: 8px 0 18px; }
+  #customize:not(.on-pc) .pc-only { display: none; }
+  #customize section > p { margin: 4px 4px 8px; color: var(--soft); }
+  #customize ol { padding-left: 22px; } #customize li { margin: 6px 0; }
+  .invite { display: flex; gap: 16px; align-items: center; } .invite img { width: 180px; height: 180px; border-radius: 12px; background: #fff; }
+  #customize p { margin: 8px 0; } #wristTopic { padding: 10px 14px; border-radius: 12px; background: var(--field); -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; margin-bottom: 8px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .themes button { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; font-size: 14px; border: 1px solid var(--line); }
+  .themes > button > i { display: block; width: 100%; height: 30px; border-radius: 8px; padding: 8px; }
+  .themes i i { display: block; width: 55%; height: 14px; border-radius: 7px; }
+  #customize [aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .setting { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+  .setting label { flex: 1; }
+  .setting input[type=range] { width: 45%; height: 44px; accent-color: var(--accent); }
+  .setting input[type=checkbox] { width: 28px; height: 28px; accent-color: var(--accent); }
+  .setting input[type=color] { width: 60px; height: 44px; padding: 4px; background: var(--raised); }
+  .setting input[type=text], .petRow input { min-width: 0; min-height: 44px; padding: 8px 12px; background: var(--field); border: 1px solid var(--line); }
+  .setting select { font: inherit; min-height: 44px; max-width: 55%; padding: 4px 10px; border: 0; border-radius: 12px; color: var(--text); background: var(--raised); }
+  #customize option { color: #111; background: #fff; }
+  .petRow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .petRow input { flex: 1; }
+  .petRow .critter { width: 64px; flex: none; } #customize .critter * { animation: none; }
+  .species { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
+  .species button { font-size: 14px; padding: 8px; }
+  .species .critter { margin-bottom: 4px; }
+
+  /* Alarms, note and apps */
+  #alarmForm { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #alarmForm input, #note { background: var(--field); border: 1px solid var(--line); min-height: 44px; padding: 8px 12px; min-width: 0; font-size: 17px; }
+  #alarmForm input[type=time] { flex: 1 1 110px; }
+  #alarmForm input[type=text] { flex: 2 1 120px; }
+  #alarmForm label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  #alarmForm input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: var(--accent); }
+  .alarm { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+  .alarm div { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .alarm b { font-size: 22px; font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .alarm.off div { opacity: .55; }
+  .alarm [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  #screenView { padding: 0; background: none; margin: 10px 0 8px; line-height: 0; }
+  #screenPicture { width: 100%; border-radius: 10px; }
+  .w-screen .row { margin-top: auto; padding-top: 10px; }
+  #screenBig { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; background: #000;
+    padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); }
+  #screenBig[open] { display: flex; flex-direction: column; gap: 10px; }
+  .pan { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; }
+  .pan img { max-width: 100%; max-height: 100%; -webkit-touch-callout: default; } .pan img.real { max-width: none; max-height: none; }
+  #shareForm { margin: 12px 0 0; flex-wrap: nowrap; }
+  #shareForm input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; background: var(--field); border: 1px solid var(--line); }
+  #shareForm button { flex: none; }
+  #shareProgress { margin-top: 8px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto; width: 100%; min-height: 170px; margin-top: 10px; padding: 18px;
+    border: 2px dashed var(--line); border-radius: 22px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .drop b { font-size: 21px; font-weight: 600; } .drop .icon { width: 40px; height: 40px; color: var(--accent); }
+  .shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; } .shelf:empty { display: none; }
+  .shelfRow > .icon { flex: none; width: 26px; height: 26px; margin: 0 6px 0 4px; color: var(--soft); }
+
+  /* Open apps */
+  .dock { display: flex; gap: 8px; overflow-x: auto; margin: 10px -4px 14px; padding: 4px; scrollbar-width: none; }
+  .dock button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 92px; padding: 10px 6px; font-size: 13px; }
+  .dock span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock [aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: -1px; }
+  .dock img, .dock i { width: 40px; height: 40px; } .appHead img, .appHead i { width: 52px; height: 52px; }
+  .dock i, .appHead i { display: grid; place-items: center; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-style: normal; font-weight: 700; font-size: 20px; }
+  .appPanel { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: var(--corners); color: var(--text); background: color-mix(in srgb, var(--raised) 60%, transparent); }
+  .appHead { display: flex; align-items: center; gap: 14px; } .appHead b { font-size: 22px; } .appPanel .buttons { flex: none; margin: 0; } .appPanel .buttons:empty { display: none; }
+  .appPanel .row { margin-top: auto; }
+
+  /* The pets' own tab */
+  .w-pet #petHome { flex: 1; display: flex; border-bottom: 3px solid color-mix(in srgb, var(--text) 22%, transparent); margin-bottom: 12px; }
+  .w-pet .walker { width: min(calc(170px * var(--pet-size)), var(--most, 170px)); } .w-pet .row { margin-top: 12px; }
+  [data-page=pets] .w-pet { min-height: min(560px, calc(100dvh - 230px)); } [data-page=apps] .w-running { min-height: min(420px, calc(100dvh - 230px)); }
+  .update-ready #openCustomize { position: relative; } .update-ready #openCustomize::after { content: ""; position: absolute; top: 6px; right: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
+  .shelfRow { display: flex; gap: 6px; align-items: center; }
+  .shelfRow div { flex: 1; min-width: 0; }
+  .shelfRow b, .shelfRow span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shelfRow b { font-weight: 600; font-size: 15px; } .shelfRow span { font-size: 13px; color: var(--soft); }
+  .shelfRow button { flex: none; font-size: 14px; padding: 4px 10px; }
+  .w-share.dropping { outline: 3px dashed var(--accent); outline-offset: -6px; }
+  #note { width: 100%; flex: 1; min-height: 110px; margin: 10px 0; resize: none; border-radius: 14px; color: var(--text);
+    font: inherit; -webkit-user-select: text; user-select: text; }
+  .status { display: flex; justify-content: space-between; gap: 8px; }
+
+  .five { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .five button { padding: 4px 2px; font-size: 15px; }
+  .tile:not(.wide) .five { grid-template-columns: 1fr 1fr; }
+  .list { list-style: none; margin: 0; padding: 10px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 15px; }
+  .list li { display: flex; justify-content: space-between; gap: 10px; }
+  .list span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list span:last-child { color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .song { display: flex; gap: 12px; align-items: center; margin-top: 10px; min-height: 64px; }
+  .song > div { min-width: 0; }
+  .song img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; }
+  .song b { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .song .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slider { display: grid; grid-template-columns: 5.5em 1fr 2.2em; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; }
+  .slider span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slider span:last-child { color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+  .slider input { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent); touch-action: pan-y; }
+  #mic { margin-top: 8px; }
+  #mic.muted { background: #a12a1d; color: #fff; }
+
+  /* The whole screen lights up */
+  .popup { --edge: var(--accent); --face: var(--solid); --ink: var(--text); --main: var(--accent); --on-main: var(--on-accent);
+    position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; padding: 24px; background: rgb(12 8 12 / .55); }
+  #flash { z-index: 9; }
+  .popup::before { content: ""; position: absolute; inset: 0; border: 5px solid var(--edge); pointer-events: none; animation: edge 1.1s ease-in-out 5; }
+  #ring::before { animation-iteration-count: infinite; }
+  .card { position: relative; width: min(440px, 100%); box-sizing: border-box; padding: 26px; border-radius: 34px; background: var(--face); color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 24px 70px rgb(0 0 0 / .45); animation: arrive .38s cubic-bezier(.2, 1.25, .4, 1); }
+  .badge { width: 60px; height: 60px; margin-bottom: 16px; border-radius: 19px; display: grid; place-items: center; background: var(--main); color: var(--on-main); }
+  .badge svg { width: 38px; height: 38px; } .badge .icon { width: 30px; height: 30px; }
+  .card h2 { margin: 0; font-size: 30px; line-height: 1.12; letter-spacing: -.015em; overflow-wrap: anywhere; }
+  .card p { margin: 10px 0 0; font-size: 18px; overflow-wrap: anywhere; } .card .small { margin-top: 5px; font-size: 15px; } .card p:empty { display: none; }
+  .card .row { margin-top: 24px; flex-wrap: nowrap; }
+  .card button { flex: 1; min-height: 52px; border-radius: 18px; font-size: 17px; color: inherit; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .card .main { background: var(--main); color: var(--on-main); font-weight: 600; }
+  .popup[data-kind=claude] { --edge: #d97757; --face: #f0eee6; --ink: #1f1e1d; --main: #d97757; --on-main: #1f1e1d; }
+  .popup[data-kind=claude] h2 { font-family: ui-serif, "New York", Georgia, serif; font-weight: 500; } .popup[data-kind=claude] .badge { background: #e2decf; }
+  .popup[data-kind=discord] { --edge: #7c87f7; --face: #4752c4; --ink: #fff; --main: #fff; --on-main: #3f4ac0; } .popup[data-kind=discord] .badge { background: #5865f2; }
+  .popup[data-kind=render] { --edge: #e3a0ff; --face: #2a1547; --ink: #f7ecff; --main: #e3a0ff; --on-main: #2b0848; }
+  .popup[data-kind=download] { --edge: #6cc3f5; --face: #123a52; --ink: #eefaff; --main: #6cc3f5; --on-main: #06283b; }
+  #flash .card { overflow: hidden; }
+  #flash .card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--main); transform-origin: left; animation: count 5s linear forwards; }
+  @keyframes count { to { transform: scaleX(0); } }
+  @keyframes edge { 50% { opacity: .15; } }
+  @keyframes arrive { from { transform: translateY(26px) scale(.94); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .popup::before, .card { animation: none; } }
+
+  .w-trackpad { min-height: 380px; }
+  #field { margin-top: 8px; }
+  #field label { display: block; font-size: 15px; color: var(--soft); margin-bottom: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #field.live label { color: var(--accent); font-weight: 600; }
+  #field input { flex: 1 1 120px; min-width: 0; min-height: 44px; padding: 8px 12px; background: var(--field);
+    border: 1px solid var(--line); -webkit-user-select: text; user-select: text; }
+  #field.live input { border-color: var(--accent); }
+  #field button { flex: 0 0 auto; }
+  #pad { flex: 1; margin: 10px 0; border-radius: 12px; background: var(--field); touch-action: none; }
+  #pad.dragging { background: color-mix(in srgb, var(--accent) 35%, var(--solid)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button { flex: 1; }
+  .w-trackpad.full { position: fixed; inset: 0; z-index: 7; border-radius: 0; background: var(--bg);
+    padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px)
+      calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px); }
+
+  /* iPad: bigger tiles that stretch to fill the whole screen */
+  @media (min-width: 700px) and (min-height: 600px) {
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    main { flex: 1; display: flex; flex-direction: column; }
+    #grid { flex: 1; grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--size)), 1fr)); }
+    .tile { padding: 20px; }
+    h1 { font-size: 34px; }
+    header { padding: 6px 8px; width: 100%; }
+    button, input { border-radius: 16px; }
+    .stage { min-height: 190px; }
+    .big { font-size: 60px; }
+    .big small, .rate { font-size: 26px; }
+    .tile h2, .note, .rate span { font-size: 17px; }
+    .graph { height: 60px; }
+    .buttons button { font-size: 19px; }
+  }
+
+  .tools { position: absolute; inset: 0; z-index: 2; display: none; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(44px, 1fr);
+    gap: 6px; padding: 0 10px 14px; background: var(--solid); border-radius: inherit; }
+  .tools b { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;
+    cursor: grab; touch-action: none; overflow: hidden; white-space: nowrap; }
+  .tools b::before { content: ""; flex: none; width: 16px; height: 12px;
+    background: repeating-linear-gradient(var(--soft) 0 2px, transparent 2px 5px); }
+  .tools button { font-size: 15px; padding: 4px; }
+  .tools .corner { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; min-height: 0; background: none; touch-action: none; cursor: nwse-resize; }
+  .tools .corner::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 14px; height: 14px;
+    border: solid var(--accent); border-width: 0 4px 4px 0; border-radius: 0 0 6px; }
+  .editing .tools { display: grid; }
+  .editing #grid { grid-auto-rows: minmax(150px, auto); }
+  .tools select { font: inherit; font-size: 15px; min-width: 0; min-height: 44px; color: var(--text); background: var(--raised); border: 0; border-radius: 12px; padding: 4px 6px; text-align: center; }
+  .tools .keys-only:not(:focus) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .editing .tile { outline: 2px dashed var(--line); outline-offset: -2px; }
+  .tile.lifted { z-index: 6; opacity: .92; pointer-events: none; outline: 3px solid var(--accent); }
+  #add { margin-top: 20px; }
+  #empty { text-align: center; padding: 30px 0 0; }
+
+  /* Liquid glass: clear widgets with bright edges over soft patches of colour. Real blur only where few things need it. */
+  .glass body::before { inset: -10%; background: radial-gradient(48% 52% at 14% 12%, var(--blob-a), transparent), radial-gradient(46% 50% at 90% 22%, var(--blob-b), transparent),
+    radial-gradient(60% 55% at 58% 104%, var(--blob-c), transparent), var(--bg); }
+  .glass.art-tint { --blob-a: var(--art, var(--blob-a-plain)) !important; }
+  .glass.photo body::before { inset: 0; background: linear-gradient(color-mix(in srgb, var(--bg) 60%, transparent), color-mix(in srgb, var(--bg) 25%, transparent)), var(--photo) center / cover; }
+  .glass .tile { border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-shine), 0 8px 24px rgb(0 0 0 / .10); }
+  .glass .tile button:not(.walker) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-shine) 55%, transparent); }
+  .glass .tools { background: color-mix(in srgb, var(--solid) 94%, transparent); }
+  .glass #tabs { background: color-mix(in srgb, var(--solid) 55%, transparent); border-color: var(--glass-edge); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: inset 0 1px 0 var(--glass-shine), 0 8px 28px rgb(0 0 0 / .3); }
+  .glass .popup { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .glass .card { background: color-mix(in srgb, var(--face) 90%, transparent); }
+  .glass #customize { background: color-mix(in srgb, var(--solid) 88%, transparent); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); border-left: 1px solid var(--glass-edge); }
+  .glass #customize .top { background: none; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .saver *, .saver *::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .saver #tabs, .saver #customize, .saver #customize .top { background: var(--solid) !important; }
+
+  /* Tabs */
+  body { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  #tabs { max-width: 560px; position: fixed; z-index: 5; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 10px); transform: translateX(-50%);
+    display: flex; gap: 4px; width: min(560px, 100vw - 20px); padding: 5px; border-radius: 22px; background: var(--solid);
+    border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); box-shadow: 0 6px 24px rgb(0 0 0 / .28); }
+  #tabs button { flex: 1; min-width: 0; min-height: 52px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 12px; background: none; color: var(--soft); border-radius: 17px; }
+  #tabs button { position: relative; transition: color .25s; } #tabs button:active { background: none; }
+  #tabs button[aria-current] { color: var(--on-accent); }
+  #tabs button svg { transition: transform .35s cubic-bezier(.3, 1.7, .5, 1); } #tabs button[aria-current] svg { transform: translateY(-1px) scale(1.12); }
+  #tabGlass { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 17px; background: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -8px 14px rgb(0 0 0 / .10), 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+  header button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; background: none; }
+  header button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  main { width: 100%; max-width: 1240px; margin: 0 auto; } header { max-width: 1240px; margin-left: auto; margin-right: auto; }
+  .buttons { align-content: end; } .buttons button { max-height: 88px; }
+  [data-page=apps] #grid { flex: none; }
+  #alarmOpen { margin-top: auto; } #alarms { margin-bottom: 10px; } #mediaVolume { margin-top: 6px; }
+  #add h2 { font-size: 17px; margin: 0 0 10px; }
+
+  #typing { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+  #login { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 14px;
+    padding: 20px; background: var(--bg); text-align: center; }
+  #login input { font-size: 28px; padding: 12px; text-align: center; background: var(--tile);
+    border: 1px solid var(--line); letter-spacing: .1em; width: 100%; }
+  #login button { background: var(--accent); color: var(--on-accent); font-weight: 600; } #login #useBackup { background: var(--raised); color: var(--text); font-weight: 400; } #login [hidden] { display: none; }
+  #login #backup { font-size: 18px; } #status { max-width: 300px; text-align: center; }
+  #leaveList { list-style: none; margin: 0; padding: 0; } #leaveList li { display: flex; align-items: center; gap: 12px; padding: 9px 0; line-height: 1.4; } #leaveList svg { flex: none; width: 24px; height: 24px; }
+  #leaveList span { flex: 1; } #leaveList small { display: block; font-size: 14px; color: var(--soft); } #leaveList .todo svg { color: var(--accent); }
+  #status { min-height: 1.3em; }
+  #notice { position: fixed; z-index: 8; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 92px); max-width: 560px; margin: 0 auto;
+    padding: 14px; border-radius: 18px; background: var(--text); color: var(--bg); text-align: center; }
+  #fileView { width: min(760px, 100vw - 24px); max-width: none; max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 16px; border: 0; border-radius: 22px; background: var(--solid); color: var(--text); }
+  #fileView::backdrop { background: rgb(0 0 0 / .6); }
+  #fileView .row { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; } #fileView .row button { flex: none; } #fileTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #fileBody { display: grid; place-items: center; min-height: 120px; margin: 12px 0; } #fileBody svg { width: 56px; height: 56px; }
+  #fileBody video, #fileBody img { display: block; max-width: 100%; max-height: 60dvh; border-radius: 14px; background: #000; } #fileBody audio { width: 100%; }
+  #fileHelp { margin: 0 0 12px; font-size: 14px; line-height: 1.4; } #fileHelp:empty { display: none; }
+  #fileSave { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; } #fileSave:not([href]) { opacity: .5; }
+  .reach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .reach div { padding: 12px 6px; border-radius: 16px; background: var(--raised); color: var(--text); text-align: center; font-size: 12px; line-height: 1.4; } .reach div.on { background: var(--accent); color: var(--on-accent); }
+  .reach svg { width: 24px; height: 24px; display: block; margin: 0 auto 5px; }
+  #deviceCount { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 16px; background: var(--solid); color: var(--text); font-size: 13px; white-space: nowrap; }
+  #deviceCount svg { width: 16px; height: 16px; }
+  #deviceWarning { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; max-width: 1240px; margin: 0 auto 12px; padding: 14px; box-sizing: border-box;
+    border-radius: 18px; background: #ffc36b; color: #2b1a02; }
+  #deviceWarning.calm { background: var(--solid); color: var(--text); border: 2px solid var(--accent); }
+  #deviceWarning svg { width: 24px; height: 24px; } #deviceWarning > div { flex: 1 1 220px; line-height: 1.4; } #deviceWarning small { display: block; font-size: 13px; }
+  #deviceWarning button { min-height: 44px; padding: 0 16px; border-radius: 14px; background: #2b1a02; color: #fff; }
+  #deviceCount[hidden], #deviceWarning[hidden], #deviceWarning [hidden] { display: none; }
+  .exploring #deviceWarning { margin-bottom: 40px; } .exploring:has(#deviceWarning:not([hidden])) header { margin-bottom: 12px; }
+</style>
+<link rel="stylesheet" href="/widgets.css">
+</head>
+<body>
+<header>
+  <div><h1 id="greeting">Hello</h1><div class="note" id="pc">Your PC</div></div>
+  <div class="row"><span id="deviceCount" hidden></span><button id="openCustomize" type="button" aria-label="Settings"></button><button id="edit" type="button" aria-label="Edit" aria-pressed="false"></button></div>
+</header>
+<section id="deviceWarning" aria-label="Device connection" hidden>
+  <span id="deviceIcon" aria-hidden="true"></span>
+  <div role="status"><b id="deviceTitle"></b><small id="deviceHelp"></small></div>
+  <button id="deviceAdd" type="button">Show QR code</button>
+</section>
+<main>
+  <div id="grid"></div>
+  <p class="note" id="empty" hidden>Nothing on this tab yet. Add something below.</p>
+  <section id="add" hidden>
+    <h2>Add a widget</h2>
+    <div class="row" id="missing"></div>
+  </section>
+</main>
+<nav id="tabs" aria-label="Tabs"><i id="tabGlass" aria-hidden="true"></i></nav>
+
+<!-- Each template is one widget. -->
+<template data-widget="clock" data-name="Clock" data-wide>
+  <div class="big" id="time"></div><div class="note" id="date"></div><div class="note" id="nextAlarm"></div>
+</template>
+<template data-widget="pet" data-name="Pets" data-wide>
+  <div id="petHome"></div>
+  <div class="note" id="petSays"></div>
+  <div class="row"><button type="button" data-open="Add a pet">Add a pet</button><button type="button" data-open="Pets">Names and options</button></div>
+</template>
+<template data-widget="alarms" data-name="Alarms" data-wide>
+  <div id="alarms"></div>
+  <button type="button" id="alarmOpen">Add alarm</button>
+  <form id="alarmForm" hidden>
+    <input type="time" id="alarmTime" aria-label="Alarm time" required>
+    <input type="text" id="alarmLabel" aria-label="Alarm name" placeholder="Name" maxlength="60" autocomplete="off">
+    <label><input type="checkbox" id="alarmDaily"> Every day</label>
+    <button>Save</button>
+  </form>
+</template>
+<template data-widget="note" data-name="Shared note" data-wide>
+  <textarea id="note" maxlength="10000" aria-label="Shared note" placeholder="Write here, and it shows up on every device"></textarea>
+  <div class="row"><button type="button" id="noteCopy">Copy to PC</button><button type="button" id="notePaste">Paste from PC</button></div>
+</template>
+<template data-widget="share" data-name="Send files" data-wide>
+  <button type="button" class="drop" id="shareFiles"><span id="shareIcon"></span><b>Send files or photos</b><span class="note" id="shareHint"></span></button>
+  <input type="file" id="shareInput" multiple aria-label="Files to share" hidden>
+  <div class="note" id="shareProgress" role="status" hidden></div>
+  <div class="shelf" id="shelf"></div>
+  <form id="shareForm" class="row" autocomplete="off">
+    <input type="text" id="shareText" maxlength="10000" placeholder="Or send text or a link" aria-label="Text or link to share">
+    <button>Send</button>
+  </form>
+  <button type="button" id="shareFolder" hidden>Open the folder</button>
+</template>
+<template data-widget="screen" data-name="PC screen" data-wide>
+  <button type="button" id="screenView" aria-label="Make the picture bigger" hidden><img id="screenPicture" alt="Your PC's screen"></button>
+  <div class="note" id="screenNote">See what's on your PC right now</div>
+  <div class="row"><button type="button" id="screenTake">Take a snapshot</button><button type="button" id="screenNext" hidden>Other screen</button></div>
+</template>
+<template data-widget="cpu" data-name="CPU">
+  <div class="big"><span id="cpu">–</span><small>%</small></div>
+  <svg class="graph" viewBox="0 0 59 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="cpuLine"/></svg>
+</template>
+<template data-widget="memory" data-name="Memory">
+  <div class="big"><span id="memory">–</span><small>%</small></div>
+  <div class="note" id="memoryNote"></div><div class="bar"><i id="memoryBar"></i></div>
+</template>
+<template data-widget="disk" data-name="Disk">
+  <div class="big"><span id="disk">–</span><small>%</small></div>
+  <div class="note" id="diskNote"></div><div class="bar"><i id="diskBar"></i></div>
+</template>
+<template data-widget="network" data-name="Network">
+  <div class="rates">
+    <div class="rate"><span>Download</span><b id="down">–</b></div>
+    <div class="rate"><span>Upload</span><b id="up">–</b></div>
+  </div>
+</template>
+<template data-widget="media" data-name="Now playing" data-wide>
+  <div class="song">
+    <img id="art" alt="" hidden>
+    <div><b id="song">Nothing playing</b><div class="note" id="artist"></div></div>
+  </div>
+  <div class="bar" id="songBar" hidden><i id="songDone"></i></div>
+  <div class="buttons three">
+    <button type="button" data-key="previous">Prev</button>
+    <button type="button" data-key="play" id="play">Play</button>
+    <button type="button" data-key="next">Next</button>
+  </div>
+  <div id="mediaVolume"></div>
+</template>
+<template data-widget="running" data-name="Open apps" data-wide>
+  <div class="dock" id="dock"></div>
+  <div class="appPanel" id="appPanel" hidden>
+    <div class="appHead"><span id="appIcon"></span><div><b id="appName"></b><div class="note" id="appState"></div></div></div>
+    <div class="buttons" id="appButtons"></div>
+    <div id="appVolume"></div>
+    <div class="row"><button type="button" id="appShow">Switch to it</button><button type="button" id="appMinimize">Minimize</button><button type="button" id="appClose">Close</button></div>
+  </div>
+  <p class="note" id="noApps">Apps you open on your PC show up here.</p>
+</template>
+<template data-widget="alerts" data-name="Alerts" data-wide>
+  <ul class="list" id="alerts"></ul>
+  <button type="button" id="alertsClear">Clear all</button>
+</template>
+<template data-widget="mixer" data-name="Mixer" data-wide>
+  <div id="mixer"></div>
+  <button type="button" id="mic"></button>
+</template>
+<template data-widget="gpu" data-name="GPU">
+  <div class="big"><span id="gpu">–</span><small>%</small></div>
+  <div class="note" id="gpuNote">NVIDIA cards only</div><div class="bar"><i id="gpuBar"></i></div>
+</template>
+<template data-widget="busy" data-name="Top apps">
+  <ul class="list" id="busy"></ul>
+</template>
+<template data-widget="timer" data-name="Timer" data-wide>
+  <div class="big" id="timerLeft">0:00</div>
+  <div class="buttons five">
+    <button type="button" data-minutes="0.5" aria-label="Add 30 seconds">+30s</button>
+    <button type="button" data-minutes="1">+1m</button>
+    <button type="button" data-minutes="5">+5m</button>
+    <button type="button" data-minutes="25">+25m</button>
+    <button type="button" id="timerStop" disabled>Reset</button>
+  </div>
+</template>
+<template data-widget="shortcuts" data-name="Shortcuts" data-wide>
+  <div class="buttons" id="shortcuts"></div>
+</template>
+<template data-widget="trackpad" data-name="Trackpad" data-wide>
+  <form id="field" autocomplete="off">
+    <label id="fieldName" for="fieldText"></label>
+    <div class="row">
+      <input id="fieldText" maxlength="2000" enterkeyhint="send">
+      <button type="button" id="fieldType">Type</button>
+      <button id="fieldSend">Send</button>
+    </div>
+  </form>
+  <div id="pad"></div>
+  <div class="row">
+    <button id="keys" type="button">Keyboard</button>
+    <button id="full" type="button">Full screen</button>
+  </div>
+</template>
+
+<div id="notice" role="status" hidden></div>
+<dialog id="fileView" aria-labelledby="fileTitle">
+  <div class="row"><b id="fileTitle"></b><button type="button" id="fileClose">Close</button></div>
+  <div id="fileBody"></div>
+  <p id="fileHelp" role="status"></p>
+  <div class="row"><a id="fileSave" class="button">Save</a><button type="button" id="fileCopy" hidden>Copy link</button></div>
+</dialog>
+<dialog id="screenBig" aria-label="Your PC's screen">
+  <div class="row"><button type="button" id="screenAgain">New snapshot</button><button type="button" id="screenClose">Close</button></div>
+  <div class="pan"><img id="screenBigPicture" alt="Your PC's screen"></div>
+</dialog>
+<div class="popup" id="ring" role="alertdialog" aria-labelledby="ringTitle" hidden>
+  <div class="card">
+    <div class="badge" id="ringBadge"></div>
+    <h2 id="ringTitle"></h2><p id="ringDetail"></p>
+    <div class="row"><button type="button" class="main" id="ringSnooze">Snooze 5 min</button><button type="button" id="ringStop">Stop</button></div>
+  </div>
+</div>
+<div class="popup" id="flash" role="alertdialog" aria-labelledby="flashTitle" hidden>
+  <div class="card">
+    <div class="badge" id="flashBadge"></div>
+    <h2 id="flashTitle"></h2><p id="flashName"></p><p class="small" id="flashDetail"></p>
+    <div class="row"><button type="button" class="main" id="flashAct"></button><button type="button" id="flashClose">Close</button></div>
+  </div>
+</div>
+<textarea id="typing" aria-label="Type on your PC" autocapitalize="off" autocorrect="off"
+  autocomplete="off" spellcheck="false" tabindex="-1"></textarea>
+<form id="login">
+  <label for="pin">Enter the PIN shown on your PC</label>
+  <input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" required>
+  <label for="backup" id="backupLabel" hidden>Enter your backup password</label>
+  <input id="backup" type="password" autocomplete="current-password" maxlength="200" hidden>
+  <button>Connect</button>
+  <button type="button" id="useBackup" hidden>Use backup password</button>
+  <div id="status" role="status"></div>
+</form>
+
+<script src="/pets.js"></script>
+<script src="/widgets.js"></script>
+<script src="/look.js"></script>
+<script>
+// Change these to tune the feel.
+const SPEED = 1.6;
+const SCROLL_SPEED = 3;
+const TAP_TIME = 250;     // ms: longer than this is not a tap
+const TAP_DISTANCE = 8;   // px: moving further than this is not a tap
+const HOLD_TIME = 400;    // ms: hold still this long to start dragging
+
+const onThisPC = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+
+// --- Widgets: which ones are shown, in what order, and how big ---
+const grid = document.getElementById("grid");
+const tiles = {};  // widget id -> its element
+const defaults = [];
+
+// The tabs, and where each widget starts out. Any widget can be moved to another tab.
+const PAGES = {
+  home: { name: "Home", icon: "house", widgets: ["clock", "media", "app:claude.exe", "timer", "alarms", "alerts"] },
+  control: { name: "Control", icon: "pointer", widgets: ["trackpad", "shortcuts", "mixer", "screen"] },
+  share: { name: "Share", icon: "up", widgets: ["share", "note"] },
+  apps: { name: "Apps", icon: "apps", widgets: ["running"] },
+  pc: { name: "PC", icon: "screen", widgets: ["cpu", "gpu", "memory", "disk", "network", "busy"] },
+  pets: { name: "Pets", icon: "paw", widgets: ["pet"] },
+};
+const homeOf = (id) => Object.keys(PAGES).find((page) => PAGES[page].widgets.includes(id)) || "apps";
+const placeOf = (id) => { const i = PAGES[homeOf(id)].widgets.indexOf(id); return i < 0 ? 99 : i; };
+function firstSize(id, wide) {  // the grid is 6 wide on an iPad, so 3 is half and 2 a third
+  const special = { trackpad: { w: 3, h: 2 }, running: { w: 6, h: 2 }, pet: { w: 6, h: 2 }, share: { w: 4, h: 2 }, note: { w: 2, h: 2 } };
+  if (special[id]) return special[id];
+  return { w: ["control", "share"].includes(homeOf(id)) ? 3 : homeOf(id) === "pc" || wide ? 2 : 1, h: 1 };
+}
+let page = "home";
+try { page = sessionStorage.getItem("page") in PAGES ? sessionStorage.getItem("page") : "home"; } catch { /* private mode */ }
+function addTile(id, name, wide, content) {
+  const tile = document.createElement("section");
+  tile.className = `tile w-${id.replace(/\W/g, "-")}`;
+  tile.innerHTML = `<h2></h2><div class="tools"><b></b>
+    <button type="button" data-do="size">Size</button><button type="button" data-do="tint">Color</button>
+    <select aria-label="Move to another tab">${Object.entries(PAGES).map(([page, { name }]) => `<option value="${page}">${name}</option>`).join("")}</select>
+    <button type="button" data-do="remove">Remove</button><span class="corner"></span>
+    <button type="button" class="keys-only" data-do="earlier">Move earlier</button><button type="button" class="keys-only" data-do="later">Move later</button></div>`;
+  tile.querySelector("select").addEventListener("change", (e) => {
+    layout.find((w) => w.id === id).page = e.target.value;
+    saveLayout();
+    showLayout();
+  });
+  tile.querySelector("h2").textContent = tile.querySelector("b").textContent = name;
+  for (const button of tile.querySelectorAll(".tools button")) button.setAttribute("aria-description", name);
+  tile.append(content);
+  tile.dataset.name = name;
+  dress(id, tile);
+  tile.addEventListener("click", (e) => {
+    const action = e.target.dataset.do;
+    if (action) changeLayout(id, action);
+  });
+  tile.querySelector(".tools").addEventListener("pointerdown", (e) => startArranging(e, id));
+  tiles[id] = tile;
+  // These make no sense on the PC itself, so they aren't there unless you add them.
+  defaults.push({ id, page: homeOf(id), ...firstSize(id, wide), extra: ["trackpad", "screen"].includes(id) && onThisPC });
+  return tile;
+}
+for (const template of document.querySelectorAll("template[data-widget]")) {
+  const { widget, name } = template.dataset;
+  // Every widget must be on the page once so the code below can find its parts.
+  grid.append(addTile(widget, name, "wide" in template.dataset, template.content));
+}
+
+let savedKnown = [], savedVersion = 0;  // widgets this device has seen before
+let layout = defaults.filter((d) => !d.extra).sort((a, b) => placeOf(a.id) - placeOf(b.id));  // a copy, so removing a widget never forgets it exists
+try {
+  const saved = JSON.parse(localStorage.getItem("layout"));
+  const firstVersion = ["clock", "cpu", "memory", "disk", "network", "media", "shortcuts", "trackpad"];
+  const widgets = Array.isArray(saved) ? saved : saved?.widgets;
+  const known = Array.isArray(saved) ? firstVersion : saved?.known;
+  if (Array.isArray(widgets) && Array.isArray(known)) {
+    savedKnown = known;
+    savedVersion = saved.v || 1;
+    const seen = new Set();
+    layout = widgets.filter((w) => w && (Object.hasOwn(tiles, w.id) || String(w.id).startsWith("app:"))
+      && !seen.has(w.id) && seen.add(w.id));
+    // Widgets added in an update show up by themselves. Ones you removed stay gone.
+    layout.push(...defaults.filter((d) => !known.includes(d.id) && !seen.has(d.id) && !d.extra));
+  }
+} catch { /* nothing usable saved: keep the defaults */ }
+const within = (value, low, high) => Math.min(high, Math.max(low, Math.round(value) || low));
+if (layout.some((w) => !(w.page in PAGES))) {  // from before there were tabs: sort everything into them, in the sizes that fit there
+  layout = layout.map((w) => ({ ...w, page: homeOf(w.id), ...firstSize(w.id, w.wide ?? w.w > 1) })).sort((a, b) => placeOf(a.id) - placeOf(b.id));
+}
+if (savedVersion === 1) {  // pets, files and apps have tabs of their own now
+  layout = layout.filter((w) => !(w.page === "apps" && w.id.startsWith("app:")))
+    .map((w) => ["pet", "share", "note"].includes(w.id) ? { ...w, page: homeOf(w.id), ...firstSize(w.id) } : w);
+}
+layout = layout.map(({ id, page, w, h, tint }) =>
+  ({ id, page, w: within(w, 1, 6), h: within(h, 1, 4), tint: within(tint ?? 0, 0, TINTS.length - 1) }));
+
+function saveLayout() {
+  try {
+    localStorage.setItem("layout", JSON.stringify({ v: 2, widgets: layout, known: defaults.map((d) => d.id) }));
+  } catch { /* private mode */ }
+}
+function changeLayout(id, action) {
+  const i = layout.findIndex((w) => w.id === id), widget = layout[i];
+  if (action === "add") { const { w, h } = defaults.find((d) => d.id === id); layout.push({ id, page, w, h, tint: 0 }); }
+  if (action === "remove") layout.splice(i, 1);
+  if (action === "size") widget.w = widget.w % 3 + 1;
+  if (action === "tint") widget.tint = (widget.tint + 1) % TINTS.length;
+  if (action === "earlier" || action === "later") {
+    const here = layout.filter((w) => w.page === page), other = here[here.indexOf(widget) + (action === "later" ? 1 : -1)];
+    if (other) { layout[layout.indexOf(other)] = widget; layout[i] = other; }
+  }
+  saveLayout();
+  showLayout();
+}
+const columns = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+const spanOf = (w, most) => w >= most ? most : w === 3 && most < 6 ? Math.ceil(most / 2) : w;  // half stays half on smaller screens
+function sizeTile({ id, w, h, tint }, most) {
+  const tile = tiles[id];
+  tile.style.gridColumn = `span ${spanOf(w, most)}`;
+  tile.style.gridRow = `span ${h}`;
+  if (tint) tile.style.setProperty("--tint", TINTS[tint]);
+  else tile.style.removeProperty("--tint");
+  tile.classList.toggle("wide", w > 1);
+}
+function showLayout() {
+  grid.replaceChildren();  // measure the columns while it's empty, so a wide widget can't add extra ones
+  const most = columns();
+  // While the pets are out exploring, their own widget would just be empty.
+  const petsOut = petLife === "explore" && !editing && page !== "pets";
+  for (const w of layout) {
+    const tile = tiles[w.id];
+    if (!tile || w.page !== page || (w.id === "pet" && petsOut)) continue;  // app widgets arrive when the PC connects
+    sizeTile(w, most);
+    grid.append(tile);
+    tile.querySelector("select").value = page;
+  }
+  const missing = defaults.filter((d) => !layout.some((w) => w.id === d.id));
+  document.getElementById("missing").replaceChildren(...missing.map((w) =>
+    makeButton(tiles[w.id].dataset.name, () => changeLayout(w.id, "add"))));
+  settle();
+  const empty = !grid.children.length && Object.keys(tiles).length > 0;
+  document.getElementById("empty").hidden = !empty;
+  document.getElementById("add").hidden = !missing.length || !(editing || empty);
+}
+function makeButton(label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// Dragging a widget's name moves it, and dragging its corner resizes it.
+function startArranging(e, id) {
+  const corner = e.target.classList.contains("corner");
+  if (e.button || (!corner && (e.target.closest("button, select") || (e.pointerType !== "mouse" && !e.target.closest("b"))))) return;
+  e.preventDefault();
+  const tile = tiles[id], widget = layout.find((w) => w.id === id), most = columns();
+  const cell = (grid.clientWidth + look.space) / most;
+  const row = parseFloat(getComputedStyle(grid).gridAutoRows.match(/[\d.]+/)) + look.space;
+  const grab = { x: e.clientX, y: e.clientY }, first = tile.getBoundingClientRect();
+  const grip = { x: e.clientX - first.left, y: e.clientY - first.top };
+  let pointer = grab, frame = 0;
+
+  function follow() {
+    frame = 0;
+    if (corner) {
+      const w = within((first.width + pointer.x - grab.x) / cell, 1, Math.min(6, most));
+      const h = within((first.height + pointer.y - grab.y) / row, 1, 4);
+      if (w !== widget.w || h !== widget.h) { Object.assign(widget, { w, h }); sizeTile(widget, most); }
+      return;
+    }
+    // Near the top or bottom edge, keep scrolling so far-away spots can be reached.
+    const push = pointer.y < 70 ? -12 : pointer.y > innerHeight - 70 ? 12 : 0;
+    if (push) { scrollBy(0, push); frame = requestAnimationFrame(follow); }
+    const over = document.elementFromPoint(pointer.x, pointer.y)?.closest(".tile");
+    if (over && over !== tile && over.parentNode === grid) {
+      const order = [...grid.children], from = order.indexOf(tile), to = order.indexOf(over);
+      grid.insertBefore(tile, to > from ? over.nextSibling : over);
+    }
+    tile.style.transform = "none";
+    const now = tile.getBoundingClientRect();
+    tile.style.transform = `translate(${pointer.x - grip.x - now.left}px, ${pointer.y - grip.y - now.top}px)`;
+  }
+  function move(e) {
+    if (e.pointerId !== pointerId) return;
+    pointer = { x: e.clientX, y: e.clientY };
+    frame ||= requestAnimationFrame(follow);
+  }
+  function stop(e) {
+    if (e.pointerId !== pointerId) return;
+    for (const [type, handler] of handlers) removeEventListener(type, handler);
+    if (frame) {  // a quick flick can end before the last move was drawn, so draw it now
+      cancelAnimationFrame(frame);
+      follow();
+      cancelAnimationFrame(frame);
+    }
+    tile.classList.remove("lifted");
+    tile.style.transform = "";
+    const order = [...grid.children];
+    const here = order.map((tile) => layout.find((w) => tiles[w.id] === tile));
+    layout = [...layout.filter((w) => !here.includes(w)), ...here];
+    saveLayout();
+    showLayout();
+  }
+  const { pointerId } = e, handlers = [["pointermove", move], ["pointerup", stop], ["pointercancel", stop]];
+  for (const [type, handler] of handlers) addEventListener(type, handler);
+  if (!corner) tile.classList.add("lifted");
+}
+let fitTimer = 0, fitWidth = innerWidth;
+addEventListener("resize", () => {  // turning the iPad or resizing the window changes how many columns fit
+  if (innerWidth === fitWidth) return;
+  fitWidth = innerWidth;
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(showLayout, 150);
+});
+
+let editing = false;
+document.getElementById("edit").addEventListener("click", () => {
+  editing = !editing;
+  document.body.classList.toggle("editing", editing);
+  const button = document.getElementById("edit");
+  button.innerHTML = drawIcon(editing ? "check" : "pencil");
+  button.setAttribute("aria-label", editing ? "Done" : "Edit");
+  button.setAttribute("aria-pressed", editing);
+  showLayout();
+});
+document.getElementById("edit").innerHTML = drawIcon("pencil");
+document.getElementById("openCustomize").innerHTML = drawIcon("gear");
+
+// --- Tabs ---
+for (const [id, { name, icon }] of Object.entries(PAGES)) {
+  const button = makeButton("", () => showPage(id));
+  button.dataset.page = id;
+  button.innerHTML = `${drawIcon(icon)}<span>${name}</span>`;
+  document.getElementById("tabs").append(button);
+}
+function showPage(id) {
+  const order = Object.keys(PAGES), direction = Math.sign(order.indexOf(id) - order.indexOf(page));
+  page = id;
+  placePets();
+  try { sessionStorage.setItem("page", id); } catch { /* private mode */ }
+  markPage();
+  showLayout();
+  scrollTo(0, 0);
+  if (!direction || !mayMove()) return;
+  [...grid.children].forEach((tile, i) => tile.animate(  // new widgets glide in from the side you're heading to
+    [{ opacity: 0, transform: `translateX(${direction * 38}px) scale(.97)` }, { opacity: 1, transform: "none" }],
+    { duration: 340, delay: Math.min(i, 6) * 28, easing: "cubic-bezier(.2, .9, .3, 1)", fill: "backwards" }));
+}
+const mayMove = () => !look.saver && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let glassAt = null;  // where the glass highlight in the bar is
+function moveGlass(animated) {
+  const glass = document.getElementById("tabGlass"), tab = document.querySelector("#tabs [aria-current]");
+  if (!tab.offsetWidth) return;
+  const to = { x: tab.offsetLeft, w: tab.offsetWidth }, from = glassAt;
+  glassAt = to;
+  glass.style.width = `${to.w}px`;
+  glass.style.transform = `translateX(${to.x}px)`;
+  glass.getAnimations().forEach((animation) => animation.cancel());
+  if (!animated || !from || from.x === to.x || !mayMove()) return;
+  // Like a drop of liquid: it stretches over both tabs, squeezes a little, then settles in the new one.
+  const left = Math.min(from.x, to.x), wide = Math.max(from.x + from.w, to.x + to.w) - left;
+  const at = (x, w, h) => ({ transform: `translateX(${x}px) scaleY(${h})`, width: `${w}px` });
+  glass.animate([at(from.x, from.w, 1), { ...at(left, wide, .84), offset: .42 }, { ...at(to.x - 3, to.w + 6, 1.07), offset: .78 }, at(to.x, to.w, 1)],
+    { duration: 460, easing: "cubic-bezier(.35, 0, .25, 1)" });
+}
+new ResizeObserver(() => moveGlass(false)).observe(document.getElementById("tabs"));
+function markPage() {
+  document.body.dataset.page = page;
+  for (const button of document.querySelectorAll("#tabs button")) {
+    if (button.dataset.page === page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  showTitle();
+  moveGlass(true);
+}
+let greeting = "Hello";
+function showTitle() {
+  document.getElementById("greeting").textContent = page === "home" ? greeting : PAGES[page].name;
+  document.getElementById("pc").hidden = page !== "home" && page !== "pc";
+}
+markPage();
+
+const pad = document.getElementById("pad");
+const login = document.getElementById("login");
+const pin = document.getElementById("pin");
+const status = document.getElementById("status");
+let socket = null;
+
+function send(message) {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+// --- Showing what the PC sends ---
+const shortcutBox = document.getElementById("shortcuts");
+const part = Object.fromEntries(["time", "date", "cpu", "cpuLine", "memory", "memoryNote", "memoryBar",
+  "disk", "diskNote", "diskBar", "down", "up"].map((id) => [id, document.getElementById(id)]));
+const cpuHistory = Array(60).fill(0);  // the last minute
+
+// Moving with transform skips layout work, unlike changing the width.
+function setBar(bar, percent) { bar.style.transform = `scaleX(${percent / 100})`; }
+
+const gigabytes = (bytes) => (bytes / 1024 ** 3).toFixed(bytes < 100 * 1024 ** 3 ? 1 : 0);
+function speed(bytes) {
+  return bytes < 1e6 ? `${Math.round(bytes / 1e3)} KB/s` : `${(bytes / 1e6).toFixed(1)} MB/s`;
+}
+function showStats({ cpu, memory, disk, network, away }) {
+  part.cpu.textContent = Math.round(cpu);
+  cpuHistory.push(cpu);
+  cpuHistory.shift();
+  part.cpuLine.setAttribute("points", cpuHistory.map((v, x) => `${x},${98 - v * 0.96}`).join(" "));
+  part.memory.textContent = Math.round(memory.percent);
+  part.memoryNote.textContent = `${gigabytes(memory.used)} of ${gigabytes(memory.total)} GB`;
+  setBar(part.memoryBar, memory.percent);
+  part.disk.textContent = Math.round(disk.percent);
+  part.diskNote.textContent = `${gigabytes(disk.free)} GB free on ${disk.drive}`;
+  setBar(part.diskBar, disk.percent);
+  part.down.textContent = speed(network.down);
+  part.up.textContent = speed(network.up);
+  pcAway = away;
+  pcHot = cpu > 85;
+  showPet();
+}
+let shownMoment = 0;
+function showClock() {
+  const now = new Date();
+  const moment = Math.floor(now / (look.seconds ? 1000 : 60000));
+  if (moment === shownMoment) return;
+  shownMoment = moment;
+  const hour = now.getHours();
+  const time = hour < 5 ? "night" : hour < 11 ? "morning" : hour < 17 ? "day" : hour < 22 ? "evening" : "night";
+  if (document.documentElement.dataset.time !== time) {
+    document.documentElement.dataset.time = time;
+    applyLook();  // the glass takes its colours from the time of day too
+  }
+  greeting = { morning: "Good morning", day: "Good afternoon", evening: "Good evening", night: "Good night" }[time]
+    + (look.greeting ? `, ${look.greeting}` : "");
+  showTitle();
+  part.time.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: !look.clock24,
+    ...(look.seconds && { second: "2-digit" }) });
+  part.date.textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+}
+showClock();
+setInterval(() => {
+  if (document.hidden) return;
+  showClock();
+  showSongTime();
+  showTimer();
+  if (claude?.state === "working") showAppStatus();
+}, 1000);
+setInterval(() => { showAlerts(); showPet(); }, 20000);
+
+// Look everything up once, while every widget is on the page. Removed widgets keep working that way.
+const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map((e) => [e.id, e]));
+const byId = (id) => elements[id];
+function listItem(left, right) {
+  const item = document.createElement("li");
+  for (const text of [left, right]) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    item.append(span);
+  }
+  return item;
+}
+
+// --- Now playing, with the panel tinted by the album art ---
+let media = null;
+function showMedia(newMedia) {
+  media = newMedia;
+  byId("song").textContent = media ? media.title : "Nothing playing";
+  byId("artist").textContent = media ? media.artist : "";
+  byId("play").innerHTML = drawIcon(media?.playing ? "pause" : "play");
+  showPet();
+  showSongTime();
+}
+function showSongTime() {
+  const known = Boolean(media && media.duration > 0);
+  byId("songBar").hidden = !known;
+  if (!known) return;
+  const since = media.playing && media.at ? Math.max(0, Date.now() / 1000 - media.at) : 0;
+  setBar(byId("songDone"), Math.min(100, (media.position + since) / media.duration * 100));
+}
+let artColour = "";
+function tintFromArt() {  // dark or strong enough to notice, never so much that text is hard to read
+  const [r, g, b] = parts(artColour || "#000000"), scale = 90 / Math.max(r, g, b, 90);
+  if (artColour) document.documentElement.style.setProperty("--art", look.glass ? readableBlob(artColour) : joined([r * scale, g * scale, b * scale]));
+}
+function showArt(art) {
+  const image = byId("art");
+  image.hidden = !art;
+  document.documentElement.style.removeProperty("--art");
+  artColour = "";
+  if (art) image.src = art;
+  else image.removeAttribute("src");
+}
+byId("art").addEventListener("load", (e) => {
+  // Shrink the picture to one pixel to get its average colour, then darken it so text stays readable.
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const paint = canvas.getContext("2d");
+  paint.drawImage(e.target, 0, 0, 1, 1);
+  const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
+  artColour = joined([r, g, b]);
+  tintFromArt();
+});
+
+// --- Mixer ---
+const sliders = new Map();  // app name, or null for the whole PC -> its slider
+let lastMixer = null;
+function showMixer({ master, apps, micMuted }) {
+  lastMixer = { apps };
+  const wanted = [{ name: null, volume: master }, ...apps];
+  for (const [name, slider] of sliders) {
+    if (!wanted.some((app) => app.name === name)) { slider.row.remove(); sliders.delete(name); }
+  }
+  if (Date.now() - mediaVolume.touched > 1500) mediaVolume.set(master);
+  for (const { name, volume } of wanted) {
+    if (!sliders.has(name)) sliders.set(name, makeSlider(name));
+    const slider = sliders.get(name);
+    if (Date.now() - slider.touched > 1500) slider.set(volume);  // don't fight the finger
+    if (!slider.row.isConnected && slider.row.parentNode !== byId("mixer")) byId("mixer").append(slider.row);
+  }
+  byId("mic").hidden = micMuted === null;
+  byId("mic").textContent = micMuted ? "Mic is muted" : "Mute mic";
+  byId("mic").classList.toggle("muted", Boolean(micMuted));
+}
+function makeSlider(name) {
+  const row = document.createElement("label");
+  row.className = "slider";
+  const [label, input, number] = ["span", "input", "span"].map((tag) => document.createElement(tag));
+  label.textContent = name ?? "Master";
+  Object.assign(input, { type: "range", min: 0, max: 100 });
+  row.append(label, input, number);
+  const slider = { row, touched: 0, set(volume) { input.value = volume; number.textContent = volume; } };
+  input.addEventListener("input", () => {
+    slider.touched = Date.now();
+    number.textContent = input.value;
+    send({ type: "volume", app: name, percent: Number(input.value) });
+  });
+  return slider;
+}
+const mediaVolume = makeSlider(null);  // the PC's volume again, next to the music buttons
+mediaVolume.row.firstChild.textContent = "Volume";
+byId("mediaVolume").append(mediaVolume.row);
+byId("mic").addEventListener("click", () => send({ type: "microphone" }));
+
+// --- GPU, top apps and the app deck ---
+function showGpu({ load, heat, used, total }) {
+  byId("gpu").textContent = Math.round(load);
+  byId("gpuNote").textContent = `${Math.round(heat)}°C, ${used.toFixed(1)} of ${total.toFixed(0)} GB`;
+  setBar(byId("gpuBar"), load);
+}
+function showBusy(apps) {
+  byId("busy").replaceChildren(...apps.map((app) => listItem(app.name, `${app.cpu}%`)));
+}
+// --- Open apps: found on the PC, so there's nothing to set up ---
+let openList = [], front = "", chosenApp = "", drawnApp = "", appSlider = null;
+function appPicture({ icon, name }) {
+  const picture = document.createElement(icon ? "img" : "i");
+  if (icon) { picture.src = icon; picture.alt = ""; }
+  else picture.textContent = name.slice(0, 1).toUpperCase();
+  return picture;
+}
+function showApps() {
+  const app = openList.find((item) => item.id === chosenApp) || openList.find((item) => item.id === front) || openList[0];
+  byId("noApps").hidden = Boolean(app);
+  byId("appPanel").hidden = !app;
+  byId("dock").replaceChildren(...openList.map((item) => {
+    const button = makeButton("", () => { chosenApp = item.id; showApps(); });
+    button.append(appPicture(item), Object.assign(document.createElement("span"), { textContent: item.name }));
+    button.setAttribute("aria-pressed", item === app);
+    return button;
+  }));
+  if (!app) { drawnApp = ""; return; }
+  byId("appState").textContent = app.id === front ? "In front on your PC" : "Open on your PC";
+  byId("appShow").hidden = app.id === front;
+  const sound = lastMixer?.apps.find(({ name }) => `${name.toLowerCase()}.exe` === app.id);
+  if (sound && appSlider && Date.now() - appSlider.touched > 1500) appSlider.set(sound.volume);
+  const now = JSON.stringify([app.id, app.buttons, Boolean(sound)]);
+  if (now === drawnApp) return;  // only redraw when it's another app, so nothing moves under your finger
+  drawnApp = now;
+  byId("appPanel").dataset.brand = BRANDS[app.id]?.[0] || "";
+  byId("appIcon").replaceChildren(appPicture(app));
+  byId("appName").textContent = app.name;
+  byId("appButtons").replaceChildren(...app.buttons.map((name, index) => addIcon(makeButton(name, () => send({ type: "app", app: app.id, id: index })))));
+  byId("appClose").textContent = "Close";
+  appSlider = sound ? makeSlider(sound.name) : null;
+  if (appSlider) { appSlider.row.firstChild.textContent = "Volume"; appSlider.set(sound.volume); }
+  byId("appVolume").replaceChildren(...(appSlider ? [appSlider.row] : []));
+}
+const shownApp = () => JSON.parse(drawnApp || "[]")[0];
+byId("appShow").addEventListener("click", () => send({ type: "app", app: shownApp(), id: null }));
+byId("appMinimize").addEventListener("click", () => send({ type: "app_window", app: shownApp(), do: "minimize" }));
+byId("appClose").addEventListener("click", ({ target }) => {  // a second tap, so one slip can't close your work
+  if (target.textContent === "Close") {
+    target.textContent = "Really close it?";
+    setTimeout(() => { target.textContent = "Close"; }, 3000);
+    return;
+  }
+  target.textContent = "Close";
+  send({ type: "app_window", app: shownApp(), do: "close" });
+});
+
+// --- Alerts ---
+let alertLog = [];
+function showAlerts() {
+  byId("alertsClear").hidden = !alertLog.length;
+  const ago = (seconds) => seconds < 60 ? "just now" : seconds < 3600 ? `${Math.floor(seconds / 60)} min ago`
+    : `${Math.floor(seconds / 3600)} h ago`;
+  byId("alerts").replaceChildren(...(alertLog.length
+    ? alertLog.slice(0, 4).map((a) => listItem(a.name ? `${a.title}: ${a.name}` : a.title, ago(Date.now() / 1000 - a.at)))
+    : [listItem("Finished renders and downloads show up here", "")]));
+}
+showAlerts();
+byId("alertsClear").addEventListener("click", () => send({ type: "alerts_clear" }));
+let flashing = null;  // when the alert on screen happened
+const POPUPS = {  // kind -> which switch it belongs to, its picture, and what its main button does
+  claude: { setting: "popClaude", mark: () => markOf("claude.exe"), button: "Open Claude", act: () => send({ type: "app", app: "claude.exe", id: null }) },
+  discord: { setting: "popDiscord", mark: () => markOf("discord.exe"), button: "Open Discord", act: () => send({ type: "app", app: "discord.exe", id: null }) },
+  render: { setting: "popRender", mark: () => drawIcon("film"), button: "Show file", act: () => send({ type: "alert_show", at: flashing }) },
+  download: { setting: "popDownload", mark: () => drawIcon("down"), button: "Show file", act: () => send({ type: "alert_show", at: flashing }) },
+  other: { setting: "popOther", mark: () => drawIcon("bell") },
+};
+let popup = POPUPS.other, popTimer = 0;
+function flash({ title, name, detail, at, kind }) {
+  popup = POPUPS[kind] || POPUPS.other;
+  if (!look[popup.setting]) return;
+  if (look.popSmall) { showNotice([title, name].filter(Boolean).join(": ")); return; }
+  flashing = at;
+  byId("flash").dataset.kind = kind || "other";
+  byId("flashBadge").innerHTML = popup.mark().replace("decor mark", "");
+  byId("flashTitle").textContent = title;
+  byId("flashName").textContent = name;
+  byId("flashDetail").textContent = detail;
+  byId("flashAct").hidden = !popup.button;
+  byId("flashAct").textContent = popup.button || "";
+  byId("flash").hidden = true;
+  void byId("flash").offsetWidth;  // restart the animation if it was already showing
+  byId("flash").hidden = false;
+  clearTimeout(popTimer);  // it goes away by itself, and stays in the Alerts list
+  popTimer = setTimeout(() => { byId("flash").hidden = true; }, 5000);
+}
+function closeFlash() {
+  clearTimeout(popTimer);
+  byId("flash").hidden = true;
+  send({ type: "alert_seen", at: flashing });  // close it on the other devices too
+}
+byId("flashAct").addEventListener("click", () => { popup.act(); closeFlash(); });
+byId("flashClose").addEventListener("click", closeFlash);
+byId("flash").addEventListener("click", ({ target }) => { if (target === byId("flash")) closeFlash(); });
+
+// --- Timer: the PC keeps it, so every device shows the same one ---
+let timerEnd = 0;       // in the PC's time
+let clockOffset = 0;    // how far this device's clock is from the PC's
+function showTimer() {
+  const left = Math.max(0, Math.ceil((timerEnd - Date.now() - clockOffset) / 1000));
+  const [hours, minutes, seconds] = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60];
+  const two = (n) => String(n).padStart(2, "0");
+  byId("timerLeft").textContent = hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+  byId("timerStop").disabled = !timerEnd;
+}
+for (const button of document.querySelectorAll("[data-minutes]")) {
+  button.addEventListener("click", () => send({ type: "timer", minutes: Number(button.dataset.minutes) }));
+}
+byId("timerStop").addEventListener("click", () => send({ type: "timer", minutes: null }));
+showTimer();
+
+// --- Everything the devices share ---
+let petCount = null;
+let snoozedId = null;
+function showShared(shared) {
+  timerEnd = shared.timer * 1000;
+  if (snoozedId !== null && shared.snoozed && shared.snoozed.id !== snoozedId) {
+    const until = new Date(shared.snoozed.until * 1000 - clockOffset);
+    showNotice(`Snoozed until ${clockText(`${until.getHours()}:${until.getMinutes()}`)}`);
+  }
+  snoozedId = shared.snoozed?.id ?? "";
+  showTimer();
+  showAlarms(shared.alarms);
+  if (JSON.stringify(texts) !== JSON.stringify(shared.texts)) { texts = shared.texts; showShelf(); }
+  showRinging(shared.ringing);
+  if (noteTimer === 0 && byId("note").value !== shared.note) byId("note").value = shared.note;
+  showPets(shared.pets);
+  listPets(shared.pets);
+  if (petCount !== null && shared.petted && shared.petted.count !== petCount) petReacts(shared.petted.id);  // maybe on another device
+  petCount = shared.petted?.count ?? 0;
+  showPet();
+  for (const button of setting("bannerSide").children) button.setAttribute("aria-pressed", button.value === shared.banner);
+  takeLook(shared.look);
+}
+
+function clockText(time) {
+  const [hour, minute] = time.split(":");
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: !look.clock24 });
+}
+let shownAlarms = "";
+function showAlarms(alarms) {
+  if (JSON.stringify(alarms) === shownAlarms) return;
+  shownAlarms = JSON.stringify(alarms);
+  byId("alarms").replaceChildren(...alarms.map((alarm) => {
+    const row = document.createElement("div");
+    row.className = `alarm${alarm.on ? "" : " off"}`;
+    const text = document.createElement("div");
+    const time = document.createElement("b");
+    time.textContent = clockText(alarm.time);
+    text.append(time, [alarm.once ? "snoozed" : "", alarm.label, alarm.daily ? "every day" : ""].filter(Boolean).join(", "));
+    const toggle = makeButton(alarm.on ? "On" : "Off", () => send({ type: "alarm_on", id: alarm.id, on: !alarm.on }));
+    toggle.setAttribute("aria-pressed", alarm.on);
+    row.append(text, toggle, makeButton("Delete", () => send({ type: "alarm_delete", id: alarm.id })));
+    return row;
+  }));
+  const next = alarms.filter((alarm) => alarm.on).sort((a, b) => a.next - b.next)[0];
+  byId("nextAlarm").textContent = next ? `Next alarm ${clockText(next.time)}${next.label ? `, ${next.label}` : ""}` : "";
+}
+byId("alarmForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  send({ type: "alarm_add", time: byId("alarmTime").value, label: byId("alarmLabel").value.trim(), daily: byId("alarmDaily").checked });
+  e.target.reset();
+  document.activeElement.blur();
+  showAlarmForm(false);
+});
+function showAlarmForm(open) {
+  byId("alarmForm").hidden = !open;
+  byId("alarmOpen").textContent = open ? "Cancel" : "Add alarm";
+}
+byId("alarmOpen").addEventListener("click", () => showAlarmForm(byId("alarmForm").hidden));
+
+// Apple only lets a page make sound after a touch, so get ready on the first one.
+let speaker = null, beeping = 0;
+addEventListener("pointerdown", () => { speaker ??= new AudioContext(); speaker.resume(); });
+function beep() {
+  if (speaker?.state !== "running") return;
+  for (const [note, start] of [[660, 0], [880, .18], [990, .36]]) {
+    const tone = speaker.createOscillator(), volume = speaker.createGain(), at = speaker.currentTime + start;
+    tone.frequency.value = note;
+    volume.gain.setValueAtTime(.35, at);
+    volume.gain.exponentialRampToValueAtTime(.001, at + .3);
+    tone.connect(volume).connect(speaker.destination);
+    tone.start(at);
+    tone.stop(at + .3);
+  }
+}
+let ringing = null;
+function showRinging(newRinging) {
+  if (newRinging?.id === ringing?.id) return;
+  ringing = newRinging;
+  clearInterval(beeping);
+  byId("ring").hidden = !ringing || onThisPC;  // the PC already has its own banner
+  if (!ringing || onThisPC) return;
+  byId("ringBadge").innerHTML = drawIcon("clock");
+  byId("ringTitle").textContent = ringing.title;
+  byId("ringDetail").textContent = ringing.detail;
+  beep();
+  beeping = setInterval(beep, 1200);
+}
+byId("ringStop").addEventListener("click", () => send({ type: "ring_stop", id: ringing?.id }));
+byId("ringSnooze").addEventListener("click", () => send({ type: "ring_snooze", id: ringing?.id }));
+
+let noteTimer = 0;  // not 0 while there is typing the PC hasn't seen yet
+function sendNote() {
+  clearTimeout(noteTimer);
+  if (socket?.readyState !== WebSocket.OPEN || !login.hidden) {  // offline: keep the typing and try again
+    noteTimer = setTimeout(sendNote, 1000);
+    return;
+  }
+  noteTimer = 0;
+  send({ type: "note", text: byId("note").value });
+}
+byId("note").addEventListener("input", () => { clearTimeout(noteTimer); noteTimer = setTimeout(sendNote, 300); });
+byId("noteCopy").addEventListener("click", () => send({ type: "clipboard_write", text: byId("note").value }));
+byId("notePaste").addEventListener("click", () => send({ type: "clipboard_read" }));
+function pasteIntoNote(text) {
+  if (!text) { showNotice("There's no text on your PC's clipboard."); return; }
+  byId("note").value = [byId("note").value, text].filter(Boolean).join("\n").slice(0, 10000);
+  sendNote();
+}
+
+// --- Share: text, links and files between devices ---
+let files = [], texts = [];
+const fileSize = (bytes) => bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB`
+  : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;
+function shelfRow(title, detail, icon, ...buttons) {
+  const row = document.createElement("div"), text = document.createElement("div");
+  row.className = "shelfRow";
+  const name = document.createElement("b"), note = document.createElement("span");
+  name.textContent = title;
+  note.textContent = detail;
+  text.append(name, note);
+  row.innerHTML = drawIcon(icon);
+  row.append(text, ...buttons);
+  return row;
+}
+function removeButton(what, onClick) {
+  const button = makeButton("", onClick);
+  button.innerHTML = drawIcon("x");
+  button.setAttribute("aria-label", `Remove ${what}`);
+  return button;
+}
+function showShelf() {
+  const isLink = (text) => /^https?:\/\/\S+$/i.test(text);
+  const kind = (name) => /\.(mp4|mov|mkv|avi|webm)$/i.test(name) ? "film" : /\.(jpe?g|png|gif|webp|heic)$/i.test(name) ? "camera" : "file";
+  byId("shelf").replaceChildren(
+    ...files.map(({ name, size }) => shelfRow(name, fileSize(size), kind(name),
+      makeButton("Get", () => getFile(name)), removeButton(name, () => send({ type: "file_remove", name })))),
+    ...texts.map(({ id, text }) => shelfRow(text, isLink(text) ? "Link" : "Text", isLink(text) ? "globe" : "pencil",
+      ...(isLink(text) ? [makeButton("Open", () => window.open(text, "_blank", "noopener"))] : []),
+      makeButton("Copy", () => copyText(text)), removeButton(text, () => send({ type: "text_remove", id })))));
+}
+function copyText(text) {
+  // The modern way needs a secure page, which only the PC's own dashboard is.
+  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(() => showNotice("Copied")); return; }
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
+  (document.querySelector("dialog[open]") || document.body).append(box);  // an open dialog blocks everything behind it
+  box.select();
+  box.setSelectionRange(0, text.length);
+  showNotice(document.execCommand("copy") ? "Copied" : "Couldn't copy that");
+  box.remove();
+}
+// Files open right here. On iPhones a new tab pauses this page, and a download inside a Home Screen app can't be closed.
+const appleTouch = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const onHomeScreen = appleTouch && Boolean(navigator.standalone);
+const PREVIEWS = { video: /\.(mp4|m4v|mov|webm)$/i, img: /\.(png|jpe?g|gif|webp|heic)$/i, audio: /\.(mp3|m4a|wav)$/i };
+let wantedFile = null, fileTimer = 0;
+const fileHelp = (text) => { byId("fileHelp").textContent = text; };
+function getFile(name) {
+  clearFile();
+  wantedFile = name;
+  byId("fileTitle").textContent = name;
+  byId("fileSave").removeAttribute("href");
+  byId("fileCopy").hidden = !onHomeScreen;
+  fileHelp("Opening...");
+  if (!byId("fileView").open) byId("fileView").showModal();
+  send({ type: "file_link", name });
+  clearTimeout(fileTimer);
+  fileTimer = setTimeout(() => fileHelp("Your PC didn't answer. Close this and try again."), 6000);
+}
+function openFile({ link, linkFor }) {
+  if (linkFor !== wantedFile || !byId("fileView").open) return;
+  clearTimeout(fileTimer);
+  fileHelp("");
+  const save = byId("fileSave"), kind = Object.keys(PREVIEWS).find((kind) => PREVIEWS[kind].test(linkFor));
+  save.href = `${link}?save`;
+  if (onHomeScreen) save.target = "_blank"; else save.download = linkFor;
+  if (!kind) { byId("fileBody").innerHTML = drawIcon("file"); return; }
+  const view = document.createElement(kind);
+  if (kind === "img") view.alt = linkFor;
+  else Object.assign(view, { controls: true, playsInline: true, preload: "metadata" });
+  view.onerror = () => { byId("fileBody").innerHTML = drawIcon("file"); fileHelp("This can't be shown here, but you can still save it."); };
+  view.src = kind === "video" ? `${link}#t=0.001` : link;  // the time makes iPhones draw the first picture
+  byId("fileBody").replaceChildren(view);
+}
+byId("fileSave").addEventListener("click", () => {
+  if (!appleTouch) return;
+  const photos = PREVIEWS.video.test(wantedFile) || PREVIEWS.img.test(wantedFile);
+  fileHelp((onHomeScreen ? "If saving doesn't start, tap Copy link and open it in Safari. " : "It goes to Downloads in the Files app. ")
+    + (photos ? "To put it in Photos, open it there, tap Share, then Save." : ""));
+});
+byId("fileCopy").addEventListener("click", () => {
+  if (byId("fileSave").href) { copyText(byId("fileSave").href); fileHelp("Copied. Open Safari and paste it there."); }
+});
+byId("fileClose").addEventListener("click", () => byId("fileView").close());
+byId("fileView").addEventListener("close", () => { if (!byId("fileView").open) clearFile(); });  // comes late, so another file may be open by now
+function clearFile() {
+  clearTimeout(fileTimer);
+  wantedFile = null;
+  const view = byId("fileBody").querySelector("video, audio");
+  if (view) { view.onerror = null; view.pause(); view.removeAttribute("src"); view.load(); }  // stop loading the rest
+  byId("fileBody").replaceChildren();
+}
+let sending = Promise.resolve();
+function sendFiles(list) {
+  for (const file of list) sending = sending.then(() => sendFile(file));
+}
+function sendFile(file) {
+  return new Promise((done) => {
+    const request = new XMLHttpRequest(), progress = byId("shareProgress");
+    const say = (text) => { progress.hidden = !text; progress.textContent = text; };
+    request.open("POST", "/files");
+    request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    request.upload.onprogress = (e) => say(`Sending ${file.name}: ${Math.floor(e.loaded / e.total * 100)}%`);
+    request.onloadend = () => {
+      say("");
+      if (request.status !== 200) showNotice(request.status === 413 ? `${file.name} is too big for your PC.` : `${file.name} couldn't be sent. Try again.`);
+      done();
+    };
+    request.send(file);
+  });
+}
+byId("shareForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (byId("shareText").value.trim()) send({ type: "text_add", text: byId("shareText").value });
+  e.target.reset();
+});
+byId("shareFiles").addEventListener("click", () => byId("shareInput").click());
+byId("shareInput").addEventListener("change", ({ target }) => { sendFiles([...target.files]); target.value = ""; });
+byId("shareFolder").hidden = !onThisPC;
+byId("shareIcon").innerHTML = drawIcon("up");
+byId("shareHint").textContent = onThisPC ? "Click to choose, or drop them anywhere on this window" : "They land on your PC and show up on all your devices";
+byId("shareFolder").addEventListener("click", () => send({ type: "file_folder" }));
+// Dropping files or pasting a picture anywhere on the panel shares it too.
+addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); tiles.share.classList.add("dropping"); } });
+for (const type of ["dragleave", "drop"]) addEventListener(type, () => tiles.share.classList.remove("dropping"));
+addEventListener("drop", (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); sendFiles([...e.dataTransfer.files]); } });
+addEventListener("paste", (e) => { if (e.clipboardData.files.length) sendFiles([...e.clipboardData.files]); });
+
+// --- What's on the PC's screen ---
+let screenNumber = 0, screenUrl = "";
+async function takeSnapshot() {
+  byId("screenTake").disabled = true;
+  try {
+    const answer = await fetch(`/screen?screen=${screenNumber}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+    if (!answer.ok) {
+      showNotice({ 403: "This device needs to log in again. Reload the page.", 503: "Windows won't share the screen right now. Is your PC locked?" }[answer.status]
+        || "The panel on your PC is an older version. Close it there and start it again.");
+      byId("screenTake").disabled = false;
+      return;
+    }
+    const picture = await answer.blob();
+    URL.revokeObjectURL(screenUrl);
+    screenUrl = URL.createObjectURL(picture);
+    byId("screenPicture").src = byId("screenBigPicture").src = screenUrl;
+    byId("screenView").hidden = false;
+    byId("screenNext").hidden = Number(answer.headers.get("X-Screens")) < 2;
+    byId("screenNote").textContent = `Taken at ${new Date().toLocaleTimeString()}. Tap it to look closer.`;
+    byId("screenTake").textContent = "Take another";
+  } catch { showNotice("Couldn't reach your PC. Try again."); }
+  byId("screenTake").disabled = false;
+}
+byId("screenTake").addEventListener("click", takeSnapshot);
+byId("screenAgain").addEventListener("click", takeSnapshot);
+byId("screenNext").addEventListener("click", () => { screenNumber++; takeSnapshot(); });
+byId("screenView").addEventListener("click", () => byId("screenBig").showModal());
+byId("screenClose").addEventListener("click", () => byId("screenBig").close());
+// Tap the big picture to switch between fitting the screen and real size, which you can drag around.
+byId("screenBigPicture").addEventListener("click", ({ target }) => target.classList.toggle("real"));
+
+// --- A widget for each app ---
+let openApps = [], claude = null;
+function addApps(apps) {
+  for (const app of apps) {
+    const id = `app:${app.id}`;
+    if (tiles[id]) continue;
+    const content = document.createElement("div");
+    content.style.display = "contents";
+    const status = document.createElement("div");
+    status.className = "note status-line";
+    status.dataset.app = app.id;
+    const buttons = document.createElement("div");
+    buttons.className = "buttons";
+    buttons.append(addIcon(makeButton("Open", () => send({ type: "app", app: app.id, id: null }))),
+      ...app.buttons.map((name, index) => addIcon(makeButton(name, () => send({ type: "app", app: app.id, id: index })))));
+    content.append(status, buttons);
+    addTile(id, app.name, true, content);
+    if (app.id === "claude.exe" && !savedKnown.includes(id) && !layout.some((w) => w.id === id)) layout.push({ id, page: homeOf(id), w: 2, h: 1, tint: 0 });
+      layout.sort((a, b) => savedKnown.length ? 0 : placeOf(a.id) - placeOf(b.id));
+  }
+  layout = layout.filter((w) => tiles[w.id]);  // forget apps that were taken out of settings.json
+  showLayout();
+  showAppStatus();
+}
+function showAppStatus() {
+  for (const id in tiles) {
+    const status = tiles[id].querySelector("[data-app]");
+    if (!status) continue;
+    let text = openApps.includes(status.dataset.app) ? "Running" : "Not open";
+    if (status.dataset.app === "claude.exe" && claude) {
+      const seconds = Math.max(0, Math.round((Date.now() + clockOffset) / 1000 - claude.at));
+      const clock = (total) => `${Math.floor(total / 60)}:${String(Math.floor(total % 60)).padStart(2, "0")}`;
+      text = { working: `Thinking: ${claude.project}, ${clock(seconds)}`, waiting: `Needs you: ${claude.project}`,
+        finished: `Done: ${claude.project}${claude.took ? `, took ${clock(claude.took)}` : ""}` }[claude.state];
+      tiles[id].dataset.state = claude.state;
+    }
+    if (status.textContent !== text) status.textContent = text;
+  }
+}
+
+// --- The pet ---
+let pcAway = false, pcHot = false, partyUntil = 0, lovedUntil = 0;
+function showPet() {
+  const now = Date.now();
+  let mood = "calm", says = "Keeping you company";
+  if (now < partyUntil) [mood, says] = ["happy", "All done! Yay!"];
+  else if (now < lovedUntil) [mood, says] = ["happy", "Purr..."];
+  else if (claude?.state === "waiting") says = "Claude needs you!";
+  else if (claude?.state === "working" && now / 1000 - claude.at < 7200) [mood, says] = ["work", "Helping Claude type"];
+  else if (pcHot) [mood, says] = ["hot", "Phew, your PC is working hard"];
+  else if (media?.playing) [mood, says] = ["music", "Loving this song"];
+  else if (pcAway) [mood, says] = ["sleep", "Napping until you're back"];
+  setMood(mood);
+  if (!walkers.size) says = "Add a pet in Settings";
+  if (byId("petSays").textContent !== says) byId("petSays").textContent = says;
+}
+function celebrate() { partyUntil = Date.now() + 8000; showPet(); setTimeout(showPet, 8100); }
+onPet = (id) => send({ type: "pet", id });
+
+let listedPets = "";
+function listPets(pets) {  // in the Customize window
+  const key = JSON.stringify(pets);
+  if (key === listedPets) return;
+  listedPets = key;
+  const typingIn = document.activeElement?.closest?.(".petRow")?.dataset.id;
+  setting("petList").replaceChildren(...pets.map((pet) => {
+    const row = document.createElement("div");
+    row.className = "petRow";
+    row.dataset.id = pet.id;
+    row.innerHTML = drawPet(pet.species);
+    const name = document.createElement("input");
+    name.value = pet.name;
+    name.maxLength = 20;
+    name.setAttribute("aria-label", `Name of your ${SPECIES[pet.species].label.toLowerCase()}`);
+    name.addEventListener("change", () => send({ type: "pet_edit", id: pet.id, name: name.value }));
+    row.append(name, makeButton("Say bye", () => send({ type: "pet_remove", id: pet.id })));
+    return row;
+  }));
+  if (typingIn) setting("petList").querySelector(`[data-id="${typingIn}"] input`)?.focus();
+  for (const button of customize.querySelectorAll(".species button")) button.disabled = pets.length >= 6;
+}
+for (const species in SPECIES) {
+  const button = makeButton("", () => send({ type: "pet_add", species }));
+  button.innerHTML = `${drawPet(species)}Add ${SPECIES[species].label.toLowerCase()}`;
+  customize.querySelector(".species").append(button);
+  button.addEventListener("click", () => openSettingsPage("Pets"));
+}
+
+// --- The look ---
+function placePets() {  // out exploring, or at home while you're visiting their tab
+  const life = look.saver ? "still" : page === "pets" ? "home" : look.pets, exploring = life === "explore";
+  stage.classList.toggle("roaming", exploring);
+  document.documentElement.classList.toggle("exploring", exploring);
+  const home = exploring ? document.body : byId("petHome");
+  if (stage.parentNode !== home) home.append(stage);
+  if (life !== petLife) setPetLife(life);
+}
+whenLookChanges = () => {
+  placePets();
+  shownMoment = 0;
+  shownAlarms = "";
+  showClock();
+  tintFromArt();
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => { showLayout(); settle(); }, 60);
+};
+petInterest = () => claude?.state === "waiting" || (claude?.state === "working" && Date.now() / 1000 - claude.at < 7200) ? tiles["app:claude.exe"]
+  : Date.now() < partyUntil ? tiles.alerts : pcHot ? tiles.cpu : media?.playing ? tiles.media : null;
+let seenLook = "";
+try { seenLook = localStorage.getItem("seenLook") || ""; } catch { /* private mode */ }
+function takeLook(shared) {  // another device pressed "Use on all my devices"
+  if (!shared || shared.version === seenLook) return;
+  seenLook = shared.version;
+  try { localStorage.setItem("seenLook", seenLook); } catch { /* private mode */ }
+  const usable = Object.entries(shared).filter(([name, value]) => name in FIRST_LOOK && !STAYS_HERE.includes(name) && typeof value === typeof FIRST_LOOK[name]);
+  changeLook(Object.fromEntries(usable));
+  if (customize.open) showChoices();
+}
+setting("lookShare").addEventListener("click", () => {
+  send({ type: "look", look: { ...look, background: look.background === "photo" ? "glow" : look.background, ...applyLook() } });
+  showNotice(look.background === "photo" ? "Sent, except the photo, which stays on this device." : "Your other devices now look like this.");
+});
+for (const button of setting("bannerSide").children) {
+  button.addEventListener("click", () => send({ type: "banner", side: button.value }));
+}
+for (const button of document.querySelectorAll("[data-open]")) {
+  button.addEventListener("click", () => { openCustomize(); openSettingsPage(button.dataset.open); });
+}
+
+// --- Updates ---
+let build = "";
+function checkBuild(newBuild) {  // the PC was updated while this page was open: get the page that belongs to it
+  if (build && build !== newBuild) location.reload();
+  build = newBuild;
+}
+function showUpdate(update) {
+  document.documentElement.classList.toggle("update-ready", Boolean(update) && onThisPC);
+  setting("updateReady").hidden = !update;
+  setting("updateNow").hidden = !update;
+  setting("updateNotes").textContent = update ? update.notes : "";
+  setting("updateNote").textContent = update ? `Version ${update.version} is ready` : "";
+  setting("updateState").textContent = update ? `Version ${update.version} is ready` : "You have the newest version";
+}
+setting("updateNow").addEventListener("click", () => {
+  send({ type: "update_now" });
+  setting("updateNow").hidden = true;
+  setting("updateState").textContent = "Updating. The panel comes back by itself in a minute.";
+});
+setting("updateCheck").addEventListener("click", () => send({ type: "update_check" }));
+setting("yourFiles").addEventListener("click", () => send({ type: "your_files" }));
+byId("openCustomize").addEventListener("click", () => {
+  openCustomize();
+  if (onThisPC) send({ type: "invite" });
+});
+// The PC's dashboard says when no iPhone or iPad is connected
+let deviceTimer = 0;
+byId("deviceIcon").innerHTML = drawIcon("warning");
+function showDevices({ connected, added }) {
+  if (!onThisPC) return;
+  clearTimeout(deviceTimer);
+  if (connected || !added) return drawDevices(connected, added);
+  deviceTimer = setTimeout(drawDevices, 10000, 0, true);  // a quick switch to another app isn't worth a warning
+}
+function drawDevices(connected, added) {
+  byId("deviceCount").hidden = false;
+  byId("deviceCount").innerHTML = drawIcon("phone") + (connected ? `${connected} connected` : added ? "Not connected" : "No devices");
+  const moved = byId("deviceWarning").hidden !== connected > 0;
+  byId("deviceWarning").hidden = connected > 0;
+  if (moved) requestAnimationFrame(settle);  // the widgets moved, so the pets on them do too
+  if (connected) return;
+  byId("deviceWarning").classList.toggle("calm", added);
+  byId("deviceAdd").hidden = added;
+  byId("deviceTitle").textContent = added ? "Your device isn't connected" : "No iPhone or iPad connected";
+  byId("deviceHelp").textContent = added ? "Open Pawdeck on it, on the same Wi-Fi. Alerts won't show there until then." : "Scan the QR code to add one.";
+}
+byId("deviceAdd").addEventListener("click", () => {
+  openCustomize();
+  openSettingsPage("Add an iPhone or iPad");
+  send({ type: "invite" });
+});
+// Reach my PC anytime
+function showReach({ wakeOn, awayOn, found, address, picture, backup, visited, visitedHome }, startsWithWindows, pin) {
+  setting("wakeOn").checked = wakeOn;
+  setting("awayOn").checked = awayOn;
+  setting("wakeSetup").hidden = !wakeOn;
+  setting("awaySetup").hidden = !awayOn;
+  const problem = found?.wake.problem, away = found?.tailscale.state;
+  const tiles = [["power", "PC on", startsWithWindows ? "Always ready" : "Start it yourself", startsWithWindows],
+    ["moon", "PC asleep", !wakeOn ? "Off" : !found ? "Checking" : problem ? "Needs a change" : "Ready", wakeOn && found && !problem],
+    ["shield", "Away from home", !awayOn ? "Off" : !found ? "Checking" : away !== "ready" ? "Set up below" : visited ? "Ready" : "Almost ready", awayOn && away === "ready" && visited]];
+  setting("reachTiles").innerHTML = tiles.map(([icon, name, state, on]) => `<div class="${on ? "on" : ""}">${drawIcon(icon)}<b>${name}</b><br>${state}</div>`).join("");
+  setting("backupNote").textContent = backup ? "On" : "Not set";
+  setting("backupRemove").hidden = !backup;
+  setting("leaveCard").hidden = !awayOn || !found;
+  if (!found) return;
+  const checks = [[startsWithWindows, "Pawdeck starts with Windows", "Turn on Start with Windows above"],
+    [!found.sleeps, "Your PC stays awake", `Your PC sleeps after ${found.sleeps} minutes. Change it in Windows Settings, under Power & sleep.`],
+    [away === "ready", "Tailscale is connected", "Set up Tailscale below"],
+    [visited, "Your iPhone got in through Tailscale", "Scan the code below with your iPhone, at home", visitedHome ? "" : "Open it once from your Home Screen too, where the login lasts longer"],
+    [backup, "Backup password is set", "Set one below, in case your iPhone forgets its login"]];
+  const missing = checks.filter(([done]) => !done).length;
+  setting("leaveTitle").textContent = missing ? `Ready to leave: ${missing} to do` : "You're ready to leave";
+  setting("leaveList").replaceChildren(...checks.map(([done, good, todo, tip]) => {
+    const item = document.createElement("li"), text = document.createElement("span");
+    item.innerHTML = drawIcon(done ? "done" : "warning");
+    item.className = done ? "" : "todo";
+    text.textContent = done ? good : todo;
+    if (done && tip) text.append(Object.assign(document.createElement("small"), { textContent: tip }));
+    item.append(text);
+    return item;
+  }), Object.assign(document.createElement("li"), { textContent: "Leave your PC on and signed in. Locked is fine." }));
+  setting("wakeState").textContent = problem || "This PC's network card is ready for it.";
+  setting("wakeSteps").hidden = !found.wake.mac;
+  setting("wakeMac").textContent = found.wake.mac;
+  setting("wakeCast").textContent = found.wake.broadcast;
+  setting("awayState").textContent = { missing: "Tailscale isn't on this PC yet.", off: "Tailscale is on this PC, but not connected. Open it and sign in.", ready: "Tailscale is connected on this PC." }[away];
+  setting("awayGet").hidden = away === "ready";
+  setting("awayOpen").hidden = away !== "missing";
+  setting("awayReady").hidden = away !== "ready";
+  if (away === "ready") { setting("awayCode").src = picture; setting("awayAddress").textContent = address; setting("awayPin").textContent = pin; }
+}
+const reachOpen = () => customize.open && !customize.querySelector('[data-name="Reach my PC anytime"]').hidden;
+customize.addEventListener("click", ({ target }) => { if (target.closest('[data-go="Reach my PC anytime"]')) send({ type: "reach" }); });
+setInterval(() => { if (reachOpen() && !document.hidden && !setting("awaySetup").hidden) send({ type: "reach" }); }, 5000);  // notice when Tailscale connects
+setting("wakeShare").addEventListener("click", ({ target }) => {
+  send({ type: "text_add", text: `Wake my PC: MAC ${setting("wakeMac").textContent}, broadcast ${setting("wakeCast").textContent}, port 9` });
+  target.textContent = "Sent to the Share tab";
+});
+setting("backupSave").addEventListener("click", () => {
+  const field = setting("backupNew");
+  if (field.value.length < 10) { setting("backupSaid").textContent = "Use at least 10 characters."; field.focus(); return; }
+  send({ type: "backup_set", password: field.value });
+  field.value = "";
+  setting("backupSaid").textContent = "Saved. Devices that are already logged in stay logged in.";
+});
+setting("backupRemove").addEventListener("click", () => {
+  send({ type: "backup_set", password: "" });
+  setting("backupSaid").textContent = "Removed.";
+});
+setting("awayOpen").addEventListener("click", () => window.open("https://tailscale.com/download", "_blank", "noopener"));
+// Things only the PC's own dashboard can do
+let watchLinks = [];
+function showInvite({ address, pin, picture, startsWithWindows, home, wrist, watch, discord, updates, reach }) {
+  setting("versionNote").textContent = `You have ${updates.version}`;
+  setting("updateLook").checked = updates.look;
+  setting("updateAuto").checked = updates.auto;
+  setting("updateSetup").hidden = !updates.possible;
+  setting("updateWhy").textContent = updates.possible ? "" : updates.why;
+  setting("discordOn").checked = discord.on;
+  setting("discordSetup").hidden = !discord.on;
+  setting("discordWho").value = discord.who;
+  if (document.activeElement !== setting("discordNames")) setting("discordNames").value = discord.names;
+  setting("discordHide").checked = discord.hide;
+  setting("watchOn").checked = watch.on;
+  setting("watchSetup").hidden = !watch.on;
+  watchLinks = watch.links;
+  setting("homeOn").checked = home.on;
+  setting("homeSetup").hidden = !home.on || home.paired;
+  setting("homePaired").hidden = !home.paired;
+  setting("homePicture").src = home.picture;
+  setting("homeCode").textContent = home.code;
+  setting("wristOn").checked = wrist.on;
+  setting("wristSetup").hidden = !wrist.on;
+  setting("wristTopic").textContent = wrist.topic;
+  setting("wristNames").checked = wrist.names;
+  setting("inviteCode").src = picture;
+  setting("inviteAddress").textContent = address;
+  setting("invitePin").textContent = pin;
+  setting("autostart").checked = startsWithWindows;
+  showReach(reach, startsWithWindows, pin);
+  customize.classList.add("on-pc");
+  setting("discordNote").textContent = discord.on ? { mentions: "Only mentions", direct: "Mentions and direct messages", all: "Everything" }[discord.who] : "Off";
+  setting("wristNote").textContent = wrist.on ? "On" : "Off";
+  setting("homeNote").textContent = home.paired ? "Connected" : home.on ? "Waiting to be added" : "Off";
+  setting("watchNote").textContent = watch.on ? "On" : "Off";
+}
+setting("autostart").addEventListener("change", ({ target }) => send({ type: "autostart", on: target.checked }));
+for (const box of customize.querySelectorAll("[data-connect]")) {
+  box.addEventListener("change", () => send({ type: "connect", what: box.dataset.connect, on: box.checked }));
+}
+setting("popDiscord").addEventListener("change", ({ target }) => {  // on the PC, this can switch Discord itself on as well
+  if (onThisPC && target.checked && !setting("discordOn").checked) {
+    send({ type: "connect", what: "discord", on: true });
+    openSettingsPage("Discord options");
+  }
+});
+for (const id of ["discordWho", "discordNames", "discordHide"]) {
+  setting(id).addEventListener("change", () => send({ type: "discord_set", who: setting("discordWho").value,
+    names: setting("discordNames").value, hide: setting("discordHide").checked }));
+}
+setting("watchShare").addEventListener("click", () => {
+  for (const text of watchLinks) send({ type: "text_add", text });
+  showNotice("Sent. They're in the Share tab on your iPhone.");
+});
+setting("watchNew").addEventListener("click", () => {
+  send({ type: "connect", what: "watch_new", on: true });
+  showNotice("The old links no longer work. Send the new ones to your iPhone.");
+});
+setting("wristTest").addEventListener("click", () => send({ type: "connect", what: "test", on: true }));
+setting("wristShare").addEventListener("click", () => {
+  send({ type: "text_add", text: setting("wristTopic").textContent });
+  showNotice("It's in the Share widget on your iPhone. Tap Copy there.");
+});
+setInterval(() => { if (customize.open && !setting("homeSetup").hidden) send({ type: "invite" }); }, 4000);  // notice when pairing is done
+setting("quitPanel").addEventListener("click", () => {
+  send({ type: "quit" });
+  setting("quitPanel").textContent = "Stopped. You can close this window.";
+});
+applyLook();
+showPet();
+
+
+let noticeTimer = 0;
+function showNotice(text) {
+  const notice = byId("notice");
+  (customize.open ? customize : document.body).append(notice);  // an open window covers everything else
+  notice.textContent = text;
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
+}
+for (const button of document.querySelectorAll("[data-key]")) {
+  button.addEventListener("click", () => send({ type: "key", key: button.dataset.key }));
+}
+
+// --- Connecting ---
+let retryTimer = 0, lastHeard = 0;
+// After the PIN works once, the PC gives this device a secret of its own, so it can always come back.
+let token = "";
+try { token = localStorage.getItem("token") || ""; } catch { /* private mode */ }
+function remember(newToken) {
+  token = newToken;
+  try { localStorage.setItem("token", newToken); } catch { /* private mode */ }
+}
+login.addEventListener("submit", (e) => { e.preventDefault(); connect(); });  // the fields only show when there is no saved login
+// The backup password is only offered through Tailscale, where nobody on the way can read it
+const throughTailscale = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname);
+let usingBackup = false;
+function showLoginFields() {
+  const ask = !token;
+  for (const el of [pin, login.querySelector("label")]) el.hidden = !ask || usingBackup;
+  for (const el of [byId("backup"), byId("backupLabel")]) el.hidden = !ask || !usingBackup;
+  pin.required = !pin.hidden;
+  byId("backup").required = !byId("backup").hidden;
+  byId("useBackup").hidden = !ask || !throughTailscale;
+  byId("useBackup").textContent = usingBackup ? "Use the PIN" : "Use backup password";
+}
+byId("useBackup").addEventListener("click", () => {
+  usingBackup = !usingBackup;
+  status.textContent = "";
+  showLoginFields();
+  (usingBackup ? byId("backup") : pin).focus();
+});
+function connect() {
+  if (socket) socket.close();
+  const ws = socket = new WebSocket(`ws://${location.host}/ws`);
+  clearTimeout(retryTimer);
+  let reason = "Lost your PC. Trying again...";
+  status.textContent = "Connecting...";
+  ws.onopen = () => ws.send(JSON.stringify({ home: onHomeScreen,
+    ...(token ? { token } : usingBackup ? { password: byId("backup").value } : { pin: pin.value.trim() }) }));
+  lastHeard = Date.now();
+  ws.onmessage = (e) => {
+    const message = JSON.parse(e.data);
+    lastHeard = Date.now();
+    if (message.stats) showStats(message.stats);
+    if (message.notice) showNotice(message.notice);
+    if ("field" in message) showField(message.field);
+    if (message.written) finishWriting(message);
+    if ("art" in message) showArt(message.art);
+    if ("media" in message) showMedia(message.media);
+    if (message.mixer) showMixer(message.mixer);
+    if (message.gpu) showGpu(message.gpu);
+    if (message.busy) showBusy(message.busy);
+    if (message.openList) openList = message.openList;
+    if ("front" in message) front = message.front;
+    if (message.openList || "front" in message || message.mixer) showApps();
+    if (message.build) checkBuild(message.build);
+    if ("update" in message) showUpdate(message.update);
+    if (message.now) clockOffset = message.now * 1000 - Date.now();
+    if (message.alertSeen && message.alertSeen === flashing) byId("flash").hidden = true;
+    if (message.apps) addApps(message.apps);
+    if (message.files) { files = message.files; showShelf(); }
+    if (message.link) openFile(message);
+    if (message.invite) showInvite(message.invite);
+    if (message.devices) showDevices(message.devices);
+    if (message.openApps) { openApps = message.openApps; showAppStatus(); }
+    if (message.claude) { claude = message.claude; showAppStatus(); showPet(); }
+    if (message.shared) showShared(message.shared);
+    if ("clipboard" in message) pasteIntoNote(message.clipboard);
+    if (message.alerts) {
+      alertLog = message.alerts;
+      showAlerts();
+      if (!alertLog.length) byId("flash").hidden = true;
+    }
+    if (message.alert) { alertLog = [message.alert, ...alertLog].slice(0, 8); showAlerts();
+      if (message.alert.quiet) showNotice(`${message.alert.title}: ${message.alert.name}`);
+      else { flash(message.alert); celebrate(); } }
+    if (message.shortcuts) {
+      byId("pc").textContent = message.pc;
+      shortcutBox.replaceChildren(...message.shortcuts.map((name, id) =>
+        addIcon(makeButton(name, () => send({ type: "shortcut", id })))));
+      if (!message.shortcuts.length) shortcutBox.textContent = "Add some in shortcuts.json on your PC.";
+    }
+    const result = message.login;
+    if (result === "ok") { pin.blur(); byId("backup").value = ""; byId("backup").blur(); usingBackup = false; login.hidden = true; status.textContent = "";
+      if (message.token) remember(message.token); }
+    if (result === "expired") { remember(""); reason = pin.value ? "Connecting..." : throughTailscale ? "Enter the PIN from your PC, or use your backup password." : "Enter the new PIN from your PC."; }
+    if (result === "wrong") { reason = usingBackup ? "Wrong password." : "Wrong PIN."; pin.value = byId("backup").value = ""; }
+    if (result === "locked") reason = usingBackup ? "Too many tries. Wait 5 minutes." : "Too many tries. Wait a minute.";
+    if (result === "nobackup") reason = "No backup password was set on your PC.";
+  };
+  ws.onclose = () => {
+    if (ws !== socket) return;
+    socket = null;
+    stopDragging();
+    typing.blur();
+    writing = null;
+    showField(null);
+    login.hidden = false;
+    showLoginFields();
+    status.textContent = reason;
+    if (token || pin.value) retryTimer = setTimeout(autoConnect, reason === "Connecting..." ? 0 : 3000);
+  };
+}
+
+// The QR code carries the PIN after the #, which browsers never send over the network.
+// A reload or a wake-up reconnects by itself.
+function autoConnect() {
+  if (!socket && !document.hidden && (token || /^\d{6}$/.test(pin.value))) connect();
+}
+pin.value = location.hash.slice(1);
+showLoginFields();
+history.replaceState(null, "", location.pathname);
+// The PC sends something every second. Silence means the connection died without telling us,
+// which happens when an iPhone or iPad sleeps, so start a fresh one instead of showing old numbers.
+function checkConnection(patience) {
+  if (document.hidden) return;
+  if (socket && login.hidden && Date.now() - lastHeard > patience) {
+    const old = socket;
+    socket = null;
+    old.close();
+    stopDragging();
+    writing = null;
+    showField(null);
+  }
+  autoConnect();
+}
+document.addEventListener("visibilitychange", () => checkConnection(2500));
+addEventListener("pageshow", () => checkConnection(2500));
+setInterval(() => { if (socket) checkConnection(6000); }, 2000);
+
+// --- The text box under the PC's cursor ---
+const fieldForm = byId("field");
+const fieldText = byId("fieldText");
+let field = null;      // the box the PC says the cursor is on
+let writing = null;    // { id, text } while waiting for the PC to type it
+
+function showField(newField) {
+  field = newField;
+  const usable = Boolean(field && !field.password);
+  let label = "Move over a text box to type in it";
+  if (field) label = field.password ? `${field.app}: type passwords on your PC`
+    : field.name ? `${field.app}: ${field.name}` : field.app;
+  byId("fieldName").textContent = label;
+  fieldForm.classList.toggle("live", usable);
+  for (const button of fieldForm.querySelectorAll("button")) button.disabled = !usable || Boolean(writing);
+}
+function write(enter) {
+  if (!field || field.password || writing || (!fieldText.value && !enter)) return;
+  writing = { id: field.id, text: fieldText.value };
+  send({ type: "write", id: field.id, text: fieldText.value, enter });
+  showField(field);
+}
+function finishWriting({ written, problem }) {
+  if (!writing || written !== writing.id) return;
+  // Keep the text if it failed, or if more was typed in the meantime.
+  if (problem) showNotice(problem);
+  else if (fieldText.value === writing.text) fieldText.value = "";
+  writing = null;
+  showField(field);
+}
+fieldForm.addEventListener("submit", (e) => { e.preventDefault(); write(true); });
+byId("fieldType").addEventListener("click", () => write(false));
+showField(null);
+
+// --- Keyboard ---
+// A hidden text box always holds FILLER. Whatever changes was typed on the phone.
+const typing = byId("typing");
+const FILLER = "        ";
+let composing = false;
+
+function resetTyping() {
+  typing.value = FILLER;
+  typing.setSelectionRange(FILLER.length, FILLER.length);
+}
+function sendTyping() {
+  if (composing) return;
+  let same = 0;
+  while (same < FILLER.length && typing.value[same] === FILLER[same]) same++;
+  for (let i = same; i < FILLER.length; i++) send({ type: "key", key: "backspace" });
+  typing.value.slice(same).split("\n").forEach((line, i) => {
+    if (i > 0) send({ type: "key", key: "enter" });
+    // Long text goes in chunks, because the PC only accepts small messages.
+    for (let j = 0; j < line.length; j += 500) send({ type: "text", text: line.slice(j, j + 500) });
+  });
+  resetTyping();
+}
+typing.addEventListener("input", sendTyping);
+typing.addEventListener("compositionstart", () => { composing = true; });
+typing.addEventListener("compositionend", () => { composing = false; sendTyping(); });
+byId("keys").addEventListener("click", () => { typing.focus(); resetTyping(); });
+
+// --- Trackpad ---
+const fingers = new Map();  // finger id -> last position
+let startTime = 0, travelled = 0, mostFingers = 0;
+let scrollY = 0;  // waiting to be sent
+let holdTimer = 0, dragging = false;
+
+function startDragging() {
+  dragging = true;
+  pad.classList.add("dragging");
+  send({ type: "drag", down: true });
+}
+function stopDragging() {
+  clearTimeout(holdTimer);
+  if (!dragging) return;
+  dragging = false;
+  pad.classList.remove("dragging");
+  send({ type: "drag", down: false });
+}
+
+pad.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  if (fingers.size === 0) { startTime = Date.now(); travelled = 0; mostFingers = 0; }
+  for (const t of e.changedTouches) fingers.set(t.identifier, { x: t.clientX, y: t.clientY });
+  mostFingers = Math.max(mostFingers, fingers.size);
+  clearTimeout(holdTimer);
+  if (mostFingers === 1) holdTimer = setTimeout(startDragging, HOLD_TIME);
+}, { passive: false });
+
+pad.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  let dx = 0, dy = 0;
+  for (const t of e.changedTouches) {
+    const last = fingers.get(t.identifier);
+    if (!last) continue;
+    dx += t.clientX - last.x;
+    dy += t.clientY - last.y;
+    fingers.set(t.identifier, { x: t.clientX, y: t.clientY });
+  }
+  dx /= fingers.size || 1;
+  dy /= fingers.size || 1;
+  travelled += Math.hypot(dx, dy);
+  if (travelled < TAP_DISTANCE) return;   // ignore finger wobble during a tap
+  clearTimeout(holdTimer);
+  if (mostFingers === 1 || dragging) send({ type: "move", dx: dx * SPEED, dy: dy * SPEED });
+  else if (fingers.size === 2) {
+    // Scrolling uses whole numbers, so keep the leftover fraction for next time.
+    scrollY += dy * SCROLL_SPEED;
+    const amount = Math.trunc(scrollY);
+    if (amount) { send({ type: "scroll", amount }); scrollY -= amount; }
+  }
+}, { passive: false });
+
+function liftFinger(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) fingers.delete(t.identifier);
+  if (fingers.size > 0) return;
+  const dragged = dragging;
+  stopDragging();
+  if (dragged || e.type === "touchcancel") return;
+  if (Date.now() - startTime < TAP_TIME && travelled < TAP_DISTANCE) {
+    if (mostFingers === 1) send({ type: "click", button: "left" });
+    if (mostFingers === 2) send({ type: "click", button: "right" });
+  }
+}
+pad.addEventListener("touchend", liftFinger, { passive: false });
+pad.addEventListener("touchcancel", liftFinger, { passive: false });
+
+byId("full").addEventListener("click", (e) => {
+  const full = tiles.trackpad.classList.toggle("full");
+  e.target.textContent = full ? "Back to widgets" : "Full screen";
+});
+
+showLayout();
+
+autoConnect();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[
+  {"name": "Browser", "open": "https://www.google.com"},
+  {"name": "Files", "open": "explorer"},
+  {"name": "Notepad", "open": "notepad"},
+  {"name": "Screenshot", "keys": ["win", "printscreen"]},
+  {"name": "Show desktop", "keys": ["win", "d"]},
+  {"name": "Lock PC", "lock": true}
+]
