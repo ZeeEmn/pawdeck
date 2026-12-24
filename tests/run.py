@@ -30,6 +30,8 @@ for name, passed, seconds, output in results:
     print(f"{'pass' if passed else 'FAIL'}  {name}  {seconds:.1f} s")
     if not passed:
         print("      " + "\n      ".join(output.strip().splitlines()[-15:]))
+        if "GITHUB_ACTIONS" in os.environ:  # show why on the run's summary page
+            print(f"::error title={name}::" + "%0A".join(output.strip().splitlines()[-12:]).replace("\r", ""))
 failed = [name for name, passed, *_ in results if not passed]
 print(f"\n{len(results) - len(failed)} of {len(results)} passed")
 sys.exit(bool(failed))
