@@ -917,11 +917,13 @@ def check_pin(attempt):
     return "wrong"
 
 
-def paired_devices():
+def paired_devices(strict=False):
     try:
         return json.loads(PAIRED_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError):
+        return None if strict else []  # it's there, but can't be read right now
 
 
 def fingerprint(token):
@@ -934,7 +936,9 @@ def pair_device():
     Only fingerprints are saved. Delete paired.json to make every device use the PIN again.
     """
     token = secrets.token_urlsafe(32)
-    PAIRED_FILE.write_text(json.dumps([*paired_devices(), fingerprint(token)][-20:]), encoding="utf-8")
+    temporary = PAIRED_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps([*paired_devices(), fingerprint(token)][-50:]), encoding="utf-8")
+    temporary.replace(PAIRED_FILE)  # in one step, so nobody reads half a list and gets logged out
     return token
 
 
@@ -1009,10 +1013,20 @@ def remember_device(mark):
         pass  # only the wording of a warning depends on it
 
 
-def log_in(message):
-    """Check a token or PIN and return the answer for the phone."""
-    if "token" in message:
-        return {"login": "ok" if fingerprint(message["token"]) in paired_devices() else "expired"}
+COOKIE = "pawdeck"
+
+
+def log_in(message, cookie=""):
+    """Check a token or PIN and return the answer for the phone.
+
+    A device keeps its login twice: in the page, and in a cookie for when Safari forgets the first one."""
+    if "token" in message or "resume" in message:
+        known = paired_devices(strict=True)
+        if known is None:
+            return {"login": "later"}  # not a reason to make anyone log in again
+        if "resume" in message:
+            return {"login": "ok", "token": cookie} if cookie and fingerprint(cookie) in known else {"login": "new"}
+        return {"login": "ok" if fingerprint(message["token"]) in known else "expired"}
     result = check_pin(message.get("pin", ""))
     return {"login": result, "token": pair_device()} if result == "ok" else {"login": result}
 
@@ -1102,7 +1116,7 @@ async def websocket(request):
                 if kind == "drag":
                     dragging = bool(message["down"])
                 continue
-            answer = await log_in_with_backup(message["password"], request.remote) if "password" in message else log_in(message)
+            answer = await log_in_with_backup(message["password"], request.remote) if "password" in message else log_in(message, request.cookies.get(COOKIE, ""))
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             continue  # ignore anything malformed
         except OSError:
@@ -1151,6 +1165,14 @@ async def snapshot(request):
     except OSError:  # Windows doesn't allow it on the lock screen
         raise web.HTTPServiceUnavailable() from None
     return web.Response(body=picture, content_type="image/jpeg", headers={"Cache-Control": "no-store", "X-Screens": str(count)})
+
+
+async def remember_login(request):
+    """Give the browser its own copy of the login. Scripts can't read it, and other sites can't use it."""
+    only_logged_in(request)
+    answer = web.json_response({})
+    answer.set_cookie(COOKIE, request.headers["Authorization"].split(" ", 1)[1], max_age=400 * 24 * 3600, httponly=True, samesite="Strict", path="/")
+    return answer
 
 
 async def receive_file(request):
@@ -1265,6 +1287,7 @@ def make_app():
     app.router.add_get("/manifest.webmanifest", manifest)
     app.router.add_post("/alert", alert_from_pc)
     app.router.add_post("/files", receive_file)
+    app.router.add_post("/remember", remember_login)
     app.router.add_post("/screen", snapshot)
     app.router.add_get("/files/{ticket}", send_file)
     app.router.add_post("/claude", claude_from_pc)

@@ -1749,14 +1749,15 @@ function remember(newToken) {
 login.addEventListener("submit", (e) => { e.preventDefault(); connect(); });  // the fields only show when there is no saved login
 // The backup password is only offered through Tailscale, where nobody on the way can read it
 const throughTailscale = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname);
-let usingBackup = false;
+let usingBackup = false, askedBrowser = false, keptByBrowser = false;  // Safari sometimes forgets what a page saved, so the browser keeps a copy of the login too
 function showLoginFields() {
-  const ask = !token;
+  const ask = !token && askedBrowser;
   for (const el of [pin, login.querySelector("label")]) el.hidden = !ask || usingBackup;
   for (const el of [byId("backup"), byId("backupLabel")]) el.hidden = !ask || !usingBackup;
   pin.required = !pin.hidden;
   byId("backup").required = !byId("backup").hidden;
   byId("useBackup").hidden = !ask || !throughTailscale;
+  login.querySelector("button").hidden = !ask;  // it reconnects by itself
   byId("useBackup").textContent = usingBackup ? "Use the PIN" : "Use backup password";
 }
 byId("useBackup").addEventListener("click", () => {
@@ -1772,7 +1773,7 @@ function connect() {
   let reason = "Lost your PC. Trying again...";
   status.textContent = "Connecting...";
   ws.onopen = () => ws.send(JSON.stringify({ home: onHomeScreen,
-    ...(token ? { token } : usingBackup ? { password: byId("backup").value } : { pin: pin.value.trim() }) }));
+    ...(token ? { token } : !askedBrowser ? { resume: true } : usingBackup ? { password: byId("backup").value } : { pin: pin.value.trim() }) }));
   lastHeard = Date.now();
   ws.onmessage = (e) => {
     const message = JSON.parse(e.data);
@@ -1818,8 +1819,11 @@ function connect() {
     }
     const result = message.login;
     if (result === "ok") { pin.blur(); byId("backup").value = ""; byId("backup").blur(); usingBackup = false; login.hidden = true; status.textContent = "";
-      if (message.token) remember(message.token); }
-    if (result === "expired") { remember(""); reason = pin.value ? "Connecting..." : throughTailscale ? "Enter the PIN from your PC, or use your backup password." : "Enter the new PIN from your PC."; }
+      if (message.token) remember(message.token);
+      if (!keptByBrowser) fetch("/remember", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).then((answer) => { keptByBrowser = answer.ok; }).catch(() => {}); }
+    if (result === "later") reason = "Your PC is busy. Trying again...";
+    if (result === "new") { askedBrowser = true; reason = pin.value ? "Connecting..." : ""; }
+    if (result === "expired") { remember(""); askedBrowser = false; reason = "Connecting..."; }
     if (result === "wrong") { reason = usingBackup ? "Wrong password." : "Wrong PIN."; pin.value = byId("backup").value = ""; }
     if (result === "locked") reason = usingBackup ? "Too many tries. Wait 5 minutes." : "Too many tries. Wait a minute.";
     if (result === "nobackup") reason = "No backup password was set on your PC.";
@@ -1834,14 +1838,14 @@ function connect() {
     login.hidden = false;
     showLoginFields();
     status.textContent = reason;
-    if (token || pin.value) retryTimer = setTimeout(autoConnect, reason === "Connecting..." ? 0 : 3000);
+    if (token || pin.value || !askedBrowser) retryTimer = setTimeout(autoConnect, reason === "Connecting..." ? 0 : 3000);
   };
 }
 
 // The QR code carries the PIN after the #, which browsers never send over the network.
 // A reload or a wake-up reconnects by itself.
 function autoConnect() {
-  if (!socket && !document.hidden && (token || /^\d{6}$/.test(pin.value))) connect();
+  if (!socket && !document.hidden && (token || !askedBrowser || /^\d{6}$/.test(pin.value))) connect();
 }
 pin.value = location.hash.slice(1);
 showLoginFields();

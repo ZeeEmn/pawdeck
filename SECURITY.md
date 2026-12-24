@@ -3,7 +3,7 @@
 The panel can control a PC, so please report problems privately: on GitHub, open the **Security** tab and choose **Report a vulnerability**.
 
 ## What protects you
-- A device needs the PIN from the PC once, then gets its own long secret. Five wrong PINs lock logins for a minute.
+- A device needs the PIN from the PC once, then gets its own long secret, kept in the page and in a cookie that scripts and other sites can't use. Five wrong PINs lock logins for a minute.
 - The backup password is off until you set one. It only works through Tailscale while **Away from home** is on, only a slow, salted fingerprint of it is saved, and five wrong tries lock it for 5 minutes.
 - Only the PC itself can see the PIN, change connections, update or stop the panel.
 - Updates are only installed when they carry the maker's signature. If a new version doesn't start, the old one comes back.

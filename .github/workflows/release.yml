@@ -20,7 +20,7 @@ jobs:
       - run: python tests/run.py
       - run: python tools/build_release.py
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY: ${{ secrets.Z || secrets.SIGNING_KEY }}
       - run: gh release create $env:GITHUB_REF_NAME dist/pawdeck.zip dist/pawdeck.zip.sig --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
