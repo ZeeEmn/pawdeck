@@ -33,10 +33,7 @@ Pawdeck is a small program for your PC. It shows a QR code, you scan it with an 
 
 ## What it does
 
-<table>
-<tr>
-<td width="300" align="center"><a href="docs/pawdeck.mp4"><img src="docs/preview.webp" width="270" alt="A dusty tablet comes out of a drawer and turns into a Pawdeck panel"></a><br><sub><a href="docs/pawdeck.mp4">Watch it with sound</a></sub></td>
-<td valign="top">
+<p align="center"><a href="docs/pawdeck.mp4"><img src="docs/preview.webp" width="800" alt="An old iPad in bed controls a PC across a dark room: it pauses a song, moves the mouse, sends a photo and locks the PC"></a><br><sub><a href="docs/pawdeck.mp4">Watch it with sound</a></sub></p>
 
 **Music:** song, album art, controls and volume. The panel takes on the colors of the album.
 
@@ -53,10 +50,6 @@ Pawdeck is a small program for your PC. It shows a QR code, you scan it with an 
 **14 themes:** plus liquid glass, your own photo, colors, fonts and sizes.
 
 **Pets:** eight kinds. They walk, nap and jump from widget to widget.
-
-</td>
-</tr>
-</table>
 
 <p align="center"><img src="docs/iphone.webp" alt="The Home, Apps, Share and Pets tabs on an iPhone"></p>
 
