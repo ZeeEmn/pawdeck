@@ -21,6 +21,9 @@ jobs:
       - run: python tools/build_release.py
         env:
           SIGNING_KEY: ${{ secrets.Z || secrets.SIGNING_KEY }}
-      - run: gh release create $env:GITHUB_REF_NAME dist/pawdeck.zip dist/pawdeck.zip.sig --verify-tag --generate-notes
+      - run: |
+          gh release view $env:GITHUB_REF_NAME
+          if ($LASTEXITCODE -eq 0) { "Already published, so there is nothing to do."; exit 0 }
+          gh release create $env:GITHUB_REF_NAME dist/pawdeck.zip dist/pawdeck.zip.sig --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
