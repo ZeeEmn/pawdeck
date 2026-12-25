@@ -99,13 +99,12 @@ From then on, double-click the **Pawdeck** icon. It runs in the background and o
 
 ```mermaid
 flowchart LR
-    A["iPad or iPhone<br>Safari"] <-->|"your Wi-Fi"| B["Pawdeck<br>on your PC"]
-    D["Dashboard<br>on the PC"] <--> B
-    B <--> C["Windows<br>music, volume, apps,<br>mouse, files"]
-    E["iPad or iPhone<br>away from home"] <-->|"Tailscale, encrypted"| B
+    A["iPad or iPhone at home"] <-->|"your Wi-Fi"| B["Pawdeck on your PC"]
+    E["iPad or iPhone away"] <-->|"Tailscale, encrypted"| B
+    B <--> C["Windows"]
 ```
 
-Your devices talk straight to your PC. There's no Pawdeck account and no server in between. On a desktop PC it used under 1% of the processor and about 130 MB of memory with a device connected.
+Pawdeck passes your taps on to Windows: music, volume, apps, mouse and files. Your devices talk straight to your PC. There's no Pawdeck account and no server in between. On a desktop PC it used under 1% of the processor and about 130 MB of memory with a device connected.
 
 ## Make it yours
 
