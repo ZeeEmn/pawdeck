@@ -1,5 +1,5 @@
 import sys, asyncio, tempfile, pathlib
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server, shared, discord, finished
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server, shared, discord, finished
 d = pathlib.Path(tempfile.mkdtemp()); server.CONNECTIONS_FILE = d/"c.json"; server.HOME_FILE = d/"h"; server.PAIRED_FILE = d/"p.json"; server.shared = shared.Shared(d/"s.json"); server.alert_folders = []
 w, n = discord.wanted, discord.names_from
 ch, dm = "Alex (#general, Friends)", "Alex"

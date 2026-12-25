@@ -9,22 +9,29 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+PROGRAM = ROOT / "pawdeck"
+PAPERS = {"README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md"}
+sys.path.insert(0, str(PROGRAM))
 KINDS = {".py", ".js", ".css", ".html", ".json", ".png", ".ico", ".bat", ".txt", ".md"}
 PRIVATE = {"settings.json", "shortcuts.json", "shared.json", "paired.json", "connections.json"}  # someone's own files, never packed
 
 
-def release_files(root=ROOT):
-    top = [path for path in root.iterdir() if path.is_file() and (path.suffix in KINDS or path.name == "LICENSE")
-           and path.name not in PRIVATE | {"files.txt"}]
-    return sorted(top + [path for path in (root / "defaults").rglob("*") if path.is_file()])
+def release_files(program=PROGRAM):
+    """What goes into a release: its name there -> the file. The program sits at the top, next to the papers about it."""
+    files = [path for path in program.iterdir() if path.is_file() and (path.suffix in KINDS or path.name in PAPERS)
+             and path.name not in PRIVATE | {"files.txt"}]
+    files += [path for path in (program / "defaults").rglob("*") if path.is_file()]
+    found = {path.relative_to(program).as_posix(): path for path in files}
+    if program == PROGRAM:
+        found |= {name: ROOT / name for name in PAPERS}
+    return dict(sorted(found.items(), key=lambda item: item[0].lower()))
 
 
-def pack(root=ROOT):
-    names = [path.relative_to(root).as_posix() for path in release_files(root)]
+def pack(program=PROGRAM):
+    files = release_files(program)
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        contents = {name: (root / name).read_bytes() for name in names} | {"files.txt": "\n".join([*names, "files.txt"]).encode()}
+        contents = {name: path.read_bytes() for name, path in files.items()} | {"files.txt": "\n".join([*files, "files.txt"]).encode()}
         for name, content in contents.items():
             item = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))  # fixed dates, so the same code always gives the same file
             item.compress_type = zipfile.ZIP_DEFLATED

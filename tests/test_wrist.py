@@ -1,6 +1,6 @@
 # A stand-in for ntfy on this PC, so nothing is really sent anywhere.
 import sys, asyncio, tempfile, pathlib, time
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server, wrist, shared
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server, wrist, shared
 d = pathlib.Path(tempfile.mkdtemp()); server.CONNECTIONS_FILE = d/"c.json"; server.HOME_FILE = d/"h"; server.PAIRED_FILE = d/"p.json"; server.alert_folders = []; server.shared = shared.Shared(d/"s.json"); server.RING_FILE = d/"r.py"; (d/"r.py").write_text("import time; time.sleep(9)")
 from aiohttp import web; from aiohttp.test_utils import TestClient, TestServer
 got = []

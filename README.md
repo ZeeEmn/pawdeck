@@ -1,4 +1,4 @@
-<p align="center"><img src="icon.png" width="96" alt="Pawdeck icon"></p>
+<p align="center"><img src="pawdeck/icon.png" width="96" alt="Pawdeck icon"></p>
 
 <h1 align="center">Pawdeck</h1>
 
@@ -144,7 +144,7 @@ On the PC, open **Settings > Devices > Open the folder with my settings**. Updat
 
 **settings.json** has:
 - `alert_folders`: folders to watch for finished renders and downloads, including the folders directly inside them
-- `app_decks`: buttons for more apps, written like the ones in [apps.json](apps.json)
+- `app_decks`: buttons for more apps, written like the ones in [apps.json](pawdeck/apps.json)
 - `home_buttons`: which shortcuts show up in Apple Home
 - `open_dashboard`: set it to `false` if the dashboard shouldn't open by itself
 
@@ -268,14 +268,16 @@ Into `Downloads\Pawdeck` on your PC. Files you put in that folder show up on you
 Python on the PC, and plain HTML, CSS and JavaScript on the panel, with no build step.
 
 ```
-python -m pip install -r requirements.txt
-python server.py            start it
+python -m pip install -r pawdeck/requirements.txt
+python pawdeck/server.py    start it
 python tests/run.py         run the tests
 python tools/benchmark.py   measure speed
 ```
 
 <details>
 <summary><b>What's in each file</b></summary>
+
+The program is in [pawdeck](pawdeck), the tests are in [tests](tests), and the scripts that measure and release it are in [tools](tools).
 
 | File | What it does |
 |---|---|

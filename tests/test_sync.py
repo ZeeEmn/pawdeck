@@ -1,6 +1,6 @@
 # Two devices plus the real PC banner process: does everything cross over, both ways?
 import sys, asyncio, time, pathlib, tempfile
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server; import tempfile as _q, pathlib as _r; server.CONNECTIONS_FILE = _r.Path(_q.mkdtemp())/"c.json"; server.HOME_FILE = server.CONNECTIONS_FILE.with_name("h.state"); import os, live, shared
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server; import tempfile as _q, pathlib as _r; server.CONNECTIONS_FILE = _r.Path(_q.mkdtemp())/"c.json"; server.HOME_FILE = server.CONNECTIONS_FILE.with_name("h.state"); import os, live, shared
 d = pathlib.Path(tempfile.mkdtemp()); server.PAIRED_FILE = d/"p.json"; server.shared = shared.Shared(d/"s.json"); server.alert_folders = []
 answer = d/"answer.txt"
 (d/"ring.py").write_text(f"import sys, time, pathlib\nf = pathlib.Path(r'{answer}')\nwhile not f.exists(): time.sleep(.05)\nsys.exit(int(f.read_text()))"); server.RING_FILE = d/"ring.py"

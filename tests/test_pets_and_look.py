@@ -1,5 +1,5 @@
 import sys, pathlib, tempfile, os
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import shared, server
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import shared, server
 f = pathlib.Path(tempfile.mkdtemp())/"s.json"; s = shared.Shared(f); act = lambda **m: s.act(m)
 for sp in ("capybara","dog","duck","frog","bunny"): act(type="pet_add", species=sp)
 def refuses(**m):

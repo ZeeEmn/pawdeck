@@ -13,7 +13,7 @@ from pathlib import Path
 import aiohttp
 import psutil
 
-ROOT, PORT, TOKEN = Path(__file__).resolve().parents[1], 8795, "benchmark"
+ROOT, PORT, TOKEN = Path(__file__).resolve().parents[1] / "pawdeck", 8795, "benchmark"
 URL, LOGIN = f"http://127.0.0.1:{PORT}", {"Authorization": f"Bearer {TOKEN}"}
 
 

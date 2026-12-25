@@ -5,9 +5,9 @@ dist/
 *.tmp
 # Files from versions that kept your data here
 settings.json
-!defaults/settings.json
+!pawdeck/defaults/settings.json
 shortcuts.json
-!defaults/shortcuts.json
+!pawdeck/defaults/shortcuts.json
 paired.json
 shared.json
 connections.json

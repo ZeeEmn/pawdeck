@@ -1,7 +1,7 @@
 """Really updates a separate copy of the panel: a good version, a broken one, and one signed by a stranger.
 Needs a Python with everything installed in COPY/.venv:  set PAWDECK_COPY to that folder."""
 import sys, os, pathlib, shutil, subprocess, json, time, asyncio, hashlib, tempfile, urllib.request
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT), str(ROOT/"tools")]
+ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT/"pawdeck"), str(ROOT/"tools")]
 import build_release, updates
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from aiohttp import web, ClientSession
@@ -9,7 +9,7 @@ box = pathlib.Path(os.environ["PAWDECK_COPY"]); data = pathlib.Path(tempfile.mkd
 key = Ed25519PrivateKey.generate(); env = {**os.environ, "PAWDECK_DATA": str(data), "PAWDECK_PORT": PORT}; env.pop("PYTHONIOENCODING", None)
 def lay(folder, version, **change):
     folder.mkdir(parents=True, exist_ok=True)
-    for f in build_release.release_files(): (folder/f.relative_to(ROOT)).parent.mkdir(exist_ok=True); shutil.copy(f, folder/f.relative_to(ROOT))
+    for name, f in build_release.release_files().items(): (folder/name).parent.mkdir(exist_ok=True); shutil.copy(f, folder/name)
     (folder/"version.py").write_text(f'VERSION = "{version}"\n')
     u = (folder/"updates.py").read_text(encoding="utf-8"); import re
     u = re.sub(r'^REPO = "[^"]*"', 'REPO = "me/panel"', u, flags=re.M); u = re.sub(r'^PUBLIC_KEY = "\w*"', f'PUBLIC_KEY = "{key.public_key().public_bytes_raw().hex()}"', u, flags=re.M).replace("https://api.github.com", f"http://127.0.0.1:{HUB}"); (folder/"updates.py").write_text(u, encoding="utf-8")

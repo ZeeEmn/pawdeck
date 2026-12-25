@@ -1,5 +1,5 @@
 import sys, asyncio, pathlib, tempfile, time
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import server, reach
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]/'pawdeck')); import server, reach
 d = pathlib.Path(tempfile.mkdtemp()); server.PAIRED_FILE = d/"p.json"; server.CONNECTIONS_FILE = d/"c.json"; server.HOME_FILE = d/"h.state"; server.alert_folders = []
 assert isinstance(reach.sleeps_after(), int)
 from aiohttp.test_utils import TestClient, TestServer

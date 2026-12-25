@@ -1,5 +1,5 @@
 import sys, asyncio, pathlib, tempfile, json
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import server, reach, desktop
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]/'pawdeck')); import server, reach, desktop
 d = pathlib.Path(tempfile.mkdtemp()); server.PAIRED_FILE = d/"p.json"; server.CONNECTIONS_FILE = d/"c.json"; server.HOME_FILE = d/"h.state"; server.alert_folders = []
 for address, inside in {"100.101.2.3": True, "::ffff:100.64.0.1": True, "fd7a:115c:a1e0::5": True, "100.63.0.1": False, "192.168.1.5": False, "127.0.0.1": False, "": False, "None": False}.items():
     assert reach.from_tailnet(address) == inside, address

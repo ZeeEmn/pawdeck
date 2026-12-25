@@ -1,5 +1,5 @@
 import sys, asyncio, pathlib, tempfile
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import server, aiohttp
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]/'pawdeck')); import server, aiohttp
 server.PAIRED_FILE = pathlib.Path(tempfile.mkdtemp())/"p.json"; server.CONNECTIONS_FILE = server.PAIRED_FILE.with_name("c.json"); server.HOME_FILE = server.PAIRED_FILE.with_name("h.state"); server.alert_folders = []
 from aiohttp.test_utils import TestServer
 async def until(ws, want):

@@ -1,5 +1,5 @@
 import sys, os, asyncio, pathlib, tempfile, json
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); import paths, server, apps, live
+ROOT = pathlib.Path(__file__).resolve().parents[1]/'pawdeck'; sys.path.insert(0, str(ROOT)); import paths, server, apps, live
 # your files move out of the program folder, and only apps you changed stay in settings.json
 d = pathlib.Path(tempfile.mkdtemp()); paths.PROGRAM, old = d/"program", paths.PROGRAM; paths.DATA = d/"data"; (d/"program/defaults").mkdir(parents=True)
 known = json.loads((old/"apps.json").read_text(encoding="utf-8")); (d/"program/apps.json").write_text(json.dumps(known)); (d/"program/defaults/shortcuts.json").write_text("[]")

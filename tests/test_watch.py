@@ -1,5 +1,5 @@
 import sys, asyncio, tempfile, pathlib
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server, live, shared
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server, live, shared
 d = pathlib.Path(tempfile.mkdtemp()); server.CONNECTIONS_FILE = d/"c.json"; server.HOME_FILE = d/"h"; server.PAIRED_FILE = d/"p.json"; server.alert_folders = []; server.shared = shared.Shared(d/"s.json"); server.RING_FILE = d/"r.py"; (d/"r.py").write_text("import time; time.sleep(9)")
 did = []; mix = {"master": 50, "apps": [], "micMuted": False}; song = {"title": "x", "artist": "", "playing": True, "position": 0, "duration": 1, "at": 1}
 live.read_mixer = lambda: dict(mix); live.set_volume = lambda a, v: did.append(("volume", v)); live.set_microphone = lambda m: mix.update(micMuted=m)

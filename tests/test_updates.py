@@ -1,5 +1,5 @@
 import sys, asyncio, pathlib, io, zipfile, re
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); import updates
+ROOT = pathlib.Path(__file__).resolve().parents[1]/'pawdeck'; sys.path.insert(0, str(ROOT)); import updates
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from aiohttp import web; from aiohttp.test_utils import TestServer
 key, stranger = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate(); updates.PUBLIC_KEY = key.public_key().public_bytes_raw().hex(); updates.REPO = "me/panel"; updates.VERSION = "1.2.0"
@@ -40,7 +40,7 @@ async def main():
 asyncio.run(main())
 # if the download vanished before anything was swapped, the version that's here is started again
 import subprocess, sys as _s, json as _j, pathlib as _pl, tempfile as _tf, shutil as _sh
-root = _pl.Path(__file__).resolve().parents[1]; d = _pl.Path(_tf.mkdtemp()); (d/"work").mkdir(); (d/"program/.venv/Scripts").mkdir(parents=True); _sh.copy(root/"update_helper.py", d/"work"); (d/"program/requirements.txt").write_text("x"); (d/"program/server.py").write_text("x")
+root = _pl.Path(__file__).resolve().parents[1]/'pawdeck'; d = _pl.Path(_tf.mkdtemp()); (d/"work").mkdir(); (d/"program/.venv/Scripts").mkdir(parents=True); _sh.copy(root/"update_helper.py", d/"work"); (d/"program/requirements.txt").write_text("x"); (d/"program/server.py").write_text("x")
 helper = (d/"work/update_helper.py").read_text(encoding="utf-8").replace('def tell(', 'def start(wanted):\n    (work / "started").write_text(str(wanted))\n\n\ndef tell(', 1); (d/"work/update_helper.py").write_text(helper, encoding="utf-8")
 subprocess.run([_s.executable, d/"work/update_helper.py", d/"program", d/"gone", "9.9.9", "0", "1"], timeout=20)
 assert (d/"work/started").read_text() == "None" and _j.loads((d/"work/result.json").read_text())["ok"] is False and (d/"program/server.py").read_text() == "x"

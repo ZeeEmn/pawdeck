@@ -1,5 +1,5 @@
 import sys, time, random
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server
 ev = []; server.send_mouse = lambda f, dx=0, dy=0, data=0: ev.append((time.perf_counter(), f, dx, dy, data))
 random.seed(1); t0 = time.perf_counter()
 for i in range(120):

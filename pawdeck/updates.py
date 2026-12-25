@@ -38,7 +38,7 @@ def numbers(version):
 
 def why_not():
     """Why updating isn't possible here, or an empty string."""
-    if (paths.PROGRAM / ".git").exists():
+    if (paths.PROGRAM / ".git").exists() or (paths.PROGRAM.parent / "tools/build_release.py").exists():
         return "This is a copy for developing, so update it with git."
     if not REPO or not PUBLIC_KEY:
         return "This copy wasn't made from a release."

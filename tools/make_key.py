@@ -9,7 +9,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-updates = Path(__file__).resolve().parents[1] / "updates.py"
+updates = Path(__file__).resolve().parents[1] / "pawdeck/updates.py"
 secret = Path.home() / "pawdeck-signing.key"
 if secret.exists():
     sys.exit(f"You already have a key: {secret}")

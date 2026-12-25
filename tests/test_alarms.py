@@ -1,5 +1,5 @@
 import sys, asyncio, time, pathlib, tempfile, json
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1])); import server; import tempfile as _q, pathlib as _r; server.CONNECTIONS_FILE = _r.Path(_q.mkdtemp())/"c.json"; server.HOME_FILE = server.CONNECTIONS_FILE.with_name("h.state"); import os; import tempfile as _t, pathlib as _p; server.PAIRED_FILE = _p.Path(_t.mkdtemp())/"paired.json"; import os, live, shared
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]/'pawdeck')); import server; import tempfile as _q, pathlib as _r; server.CONNECTIONS_FILE = _r.Path(_q.mkdtemp())/"c.json"; server.HOME_FILE = server.CONNECTIONS_FILE.with_name("h.state"); import os; import tempfile as _t, pathlib as _p; server.PAIRED_FILE = _p.Path(_t.mkdtemp())/"paired.json"; import os, live, shared
 from aiohttp.test_utils import TestClient, TestServer
 tmp = pathlib.Path(tempfile.mkdtemp())/"shared.json"
 def logic():
