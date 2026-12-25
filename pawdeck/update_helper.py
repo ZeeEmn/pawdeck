@@ -15,8 +15,9 @@ from pathlib import Path
 program, new, version, old_process, port = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), sys.argv[5]
 work = Path(__file__).resolve().parent
 backup = work / "backup"
-KEEP = {".venv", "__pycache__", ".git"}  # never part of a release
-python, pythonw = program / ".venv/Scripts/python.exe", program / ".venv/Scripts/pythonw.exe"
+KEEP = {".venv", "python", "__pycache__", ".git"}  # never part of a release
+# The Python that runs this is the panel's own: .venv in the zip, or the python folder that comes with the installer.
+python, pythonw = Path(sys.executable).with_name("python.exe"), Path(sys.executable).with_name("pythonw.exe")
 START_SECONDS = 60
 
 

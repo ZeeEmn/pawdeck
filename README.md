@@ -81,15 +81,28 @@ These apps come with shortcut buttons: Premiere Pro, After Effects, Photoshop, D
 ## Quick start
 
 **You need**
-- A PC with Windows 10 or 11 and [Python 3.14](https://www.python.org/downloads/) or newer
+- A PC with Windows 10 or 11, 64-bit
 - An iPad or iPhone with iOS or iPadOS 16.2 or newer, which includes many older ones like the 2017 iPad and the iPhone 8
 - Both on the same Wi-Fi or home network
 
 **Set it up**
-1. Download **pawdeck.zip** from the [newest release](https://github.com/ZeeEmn/pawdeck/releases/latest) and unzip it into a folder you'll keep.
-2. Double-click **start.bat**. The first time, it installs what it needs and puts a **Pawdeck** icon on your desktop.
-3. If Windows Firewall asks, allow **private networks**.
+1. Download **Pawdeck-Setup.exe** from the [newest release](https://github.com/ZeeEmn/pawdeck/releases/latest) and open it. Everything it needs is included.
+2. Click **Install**, then **Finish**. Pawdeck opens with a QR code. It also starts with Windows from then on, unless you untick that. For use away from home, tick Tailscale too.
+3. If Windows Firewall asks about Python, allow **private networks**. Pawdeck runs on Python.
 4. Scan the QR code with the camera of your iPad or iPhone. That's it.
+
+**Windows says it protected your PC?** Windows shows this for new programs that few people have downloaded yet, and Pawdeck isn't signed with a Windows certificate. If you downloaded it from this page and want to go on, click **More info**, then **Run anyway**. You can also read the code and use the zip below instead.
+
+<details>
+<summary><b>Use the zip instead</b></summary>
+
+1. Install [Python 3.14](https://www.python.org/downloads/) or newer.
+2. Download **pawdeck.zip** from the [newest release](https://github.com/ZeeEmn/pawdeck/releases/latest) and unzip it into a folder you'll keep.
+3. Double-click **start.bat**. The first time, it installs what it needs and puts a **Pawdeck** icon on your desktop.
+
+You can switch to the installer later. Your pets, settings and devices come along.
+
+</details>
 
 **Make it feel like an app:** in Safari, tap **Share**, then **Add to Home Screen**, and open it from there. It asks for the PIN once more, because Apple keeps Home Screen pages separate from Safari. To keep the screen on, set Auto-Lock to Never while you use it.
 
@@ -173,7 +186,7 @@ Switch it on in **Settings** on the PC and enter your Discord names. Windows the
 <details>
 <summary><b>Claude Code alerts</b></summary>
 
-The panel can show when Claude Code is working, and light up when a longer prompt finishes or when it needs you. Add this to the `hooks` in `~/.claude/settings.json`, with the path to your Pawdeck folder:
+The panel can show when Claude Code is working, and light up when a longer prompt finishes or when it needs you. Add this to the `hooks` in `~/.claude/settings.json`, with the path to your Pawdeck folder. This is for the zip. With the installer, the two paths are `C:/Users/YOU/AppData/Local/Programs/Pawdeck/python/python.exe` and `C:/Users/YOU/AppData/Local/Programs/Pawdeck/claude_hook.py`:
 
 ```json
 {
@@ -191,7 +204,7 @@ It passes on the chat's name, never your prompt or the answer.
 
 ## Use it away from home
 
-On the PC, open **Settings > Devices > Reach my PC anytime**. Everything there is off until you switch it on, and a **Ready to leave** list tells you what's missing.
+On the PC, open **Settings > Devices > Reach my PC anytime**. Everything there is off until you switch it on, except **Start with Windows** if you left it ticked in the installer. A **Ready to leave** list tells you what's missing.
 
 - **Start with Windows:** Pawdeck is always running when you're signed in.
 - **Away from home:** uses [Tailscale](https://tailscale.com), a private and encrypted network between your own devices, so nothing is opened to the internet.
@@ -210,7 +223,7 @@ On the PC, open **Settings > Devices > Reach my PC anytime**. Everything there i
 - **Your data stays with you.** Pawdeck has no accounts, ads or tracking. It asks GitHub once a day whether there's a new version, and you can switch that off.
 - **Devices need your PIN.** It changes on every start. Five wrong tries lock logins for a minute.
 - **Updates are signed.** Pawdeck refuses any update that isn't, and goes back to the old version if a new one doesn't start.
-- **At home, traffic isn't encrypted.** Use Pawdeck on a network you trust, and don't type passwords with it. Through Tailscale it is encrypted.
+- **At home, traffic isn't encrypted.** Use Pawdeck on a network you trust, and don't type passwords with it. Want encryption at home too? Turn on **Away from home** and connect through the Tailscale address.
 - **A connected device can control your whole PC** and take pictures of its screen, so only add devices you trust. To log all of them out, delete `paired.json` in your settings folder and restart.
 
 More in [SECURITY.md](SECURITY.md), including how to report a problem privately.
@@ -259,7 +272,7 @@ Into `Downloads\Pawdeck` on your PC. Files you put in that folder show up on you
 
 **Update:** when there's a new version, **Settings** on the PC shows it. Press **Update now**.
 
-**Remove:** switch off **Start with Windows**, choose **Settings > Devices > Stop the panel**, then delete the Pawdeck folder, the desktop icon and `%APPDATA%\Pawdeck`, which holds your settings.
+**Remove:** open **Installed apps** (or **Apps & features**) in Windows Settings, find Pawdeck and choose **Uninstall**. It asks whether to keep your pets and settings. If you used the zip, switch off **Start with Windows**, choose **Settings > Devices > Stop the panel**, then delete the Pawdeck folder, the desktop icon and `%APPDATA%\Pawdeck`, which holds your settings.
 
 </details>
 

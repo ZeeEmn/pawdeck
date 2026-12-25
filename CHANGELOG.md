@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- A normal Windows installer. Python is included, so there's nothing else to install
+- Installing over the zip version keeps your pets, settings and connected devices
+
 ## 1.0.0
 The first release.
 

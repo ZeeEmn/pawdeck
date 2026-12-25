@@ -1,5 +1,5 @@
 """Really updates a separate copy of the panel: a good version, a broken one, and one signed by a stranger.
-Needs a Python with everything installed in COPY/.venv:  set PAWDECK_COPY to that folder."""
+Needs a Python with everything installed in COPY/.venv, or COPY/python as the installer makes it:  set PAWDECK_COPY to that folder."""
 import sys, os, pathlib, shutil, subprocess, json, time, asyncio, hashlib, tempfile, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT/"pawdeck"), str(ROOT/"tools")]
 import build_release, updates
@@ -14,11 +14,12 @@ def lay(folder, version, **change):
     u = (folder/"updates.py").read_text(encoding="utf-8"); import re
     u = re.sub(r'^REPO = "[^"]*"', 'REPO = "me/panel"', u, flags=re.M); u = re.sub(r'^PUBLIC_KEY = "\w*"', f'PUBLIC_KEY = "{key.public_key().public_bytes_raw().hex()}"', u, flags=re.M).replace("https://api.github.com", f"http://127.0.0.1:{HUB}"); (folder/"updates.py").write_text(u, encoding="utf-8")
     d = (folder/"desktop.py").read_text(encoding="utf-8").replace('def open_dashboard(pin=""):\n', 'def open_dashboard(pin=""):\n    return\n'); (folder/"desktop.py").write_text(d, encoding="utf-8")
+    v = (folder/"server.py").read_text(encoding="utf-8").replace("web.run_app(app, ", 'web.run_app(app, host="127.0.0.1", '); (folder/"server.py").write_text(v, encoding="utf-8")  # so Windows Firewall has nothing to ask
     for name, text in change.items(): (folder/name.replace("__", ".")).write_text(text, encoding="utf-8")
     return folder
-work = pathlib.Path(tempfile.mkdtemp())
+work = pathlib.Path(tempfile.mkdtemp()); pythonw = next(p for p in (box/".venv/Scripts/pythonw.exe", box/"python/pythonw.exe") if p.exists())
 for f in box.iterdir():
-    if f.name != ".venv": shutil.rmtree(f) if f.is_dir() else f.unlink()
+    if f.name not in (".venv", "python"): shutil.rmtree(f) if f.is_dir() else f.unlink()
 first = lay(work/"1", "1.0.0", old_part__py="# goes away in 1.1.0\n"); (first/"files.txt").write_text("\n".join([p.relative_to(first).as_posix() for p in first.rglob("*") if p.is_file()] + ["files.txt"]))
 shutil.copytree(first, box, dirs_exist_ok=True); (box/"my own notes.txt").write_text("mine")
 good = build_release.pack(lay(work/"2", "1.1.0")); broken = build_release.pack(lay(work/"3", "1.2.0", server__py="raise SystemExit('broken')\n"))
@@ -37,7 +38,7 @@ async def main():
     async def latest(r): return web.json_response({"tag_name": hub["tag"], "body": "What's new", "assets": [{"name": n, "browser_download_url": f"http://127.0.0.1:{HUB}/{n}"} for n in (updates.NAME, updates.NAME + ".sig")]})
     async def give(r): return web.Response(body=hub["zip"] if r.path.endswith(".zip") else hub["sig"])
     app = web.Application(); app.router.add_get("/repos/{a}/{b}/releases/latest", latest); app.router.add_get("/{f}", give); runner = web.AppRunner(app); await runner.setup(); await web.TCPSite(runner, "127.0.0.1", HUB).start()
-    subprocess.Popen([box/".venv/Scripts/pythonw.exe", box/"server.py", "--quiet"], env=env, cwd=box); assert await until("1.0.0", 30), "didn't start"
+    subprocess.Popen([pythonw, box/"server.py", "--quiet"], env=env, cwd=box); assert await until("1.0.0", 30), "didn't start"
     async def ask(*messages, want):
         async with ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{PORT}/ws") as ws:
             await ws.send_json({"token": token}); got = {}
